@@ -1,0 +1,1393 @@
+{% extends "base.html" %}
+
+{% block title %}لوحة التحكم - GlowUp Academy{% endblock %}
+
+{% block content %}
+<div class="dashboard-page">
+    <!-- رأس الصفحة -->
+    <div class="page-header">
+        <div class="header-content">
+            <div class="header-text">
+                <h1>🏠 لوحة التحكم</h1>
+                <p class="subtitle">مرحباً بك في نظام إدارة GlowUp Academy</p>
+            </div>
+            <div class="user-info">
+                <div class="user-details">
+                    <span class="username">{{ current_user.username }}</span>
+                    <span class="user-role">
+                        {{ 'مدير نظام' if current_user.role == 'admin' else 'مدير' if current_user.role == 'manager' else 'كاشير' }}
+                    </span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- إدارة النظام (للمدير فقط) -->
+    {% if current_user.role == 'admin' %}
+    <div class="admin-panel">
+        <div class="panel-header">
+            <h3><i class="fas fa-cogs"></i> إدارة النظام المتقدمة</h3>
+            <p>إدارة البيانات والنسخ الاحتياطي - مدير النظام فقط</p>
+        </div>
+        <div class="panel-actions">
+            <button class="btn" onclick="createBackup()" style="display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.75rem 1.5rem; background: linear-gradient(135deg, #ffc107 0%, #ffd54f 100%); color: #212529;">
+                💾 نسخ احتياطي
+            </button>
+            <button class="btn" onclick="showResetModal()" style="display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.75rem 1.5rem; background: linear-gradient(135deg, #dc3545 0%, #e83e8c 100%); color: white;">
+                🗑️ مسح البيانات
+            </button>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- الإحصائيات الرئيسية -->
+    <div class="main-stats">
+        <div class="stat-card">
+            <div class="stat-icon" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+                👥
+            </div>
+            <div class="stat-content">
+                <div class="stat-value">{{ stats.total_customers }}</div>
+                <div class="stat-label">إجمالي العملاء</div>
+            </div>
+        </div>
+        
+        <div class="stat-card">
+            <div class="stat-icon" style="background: linear-gradient(135deg, #28a745 0%, #20c997 100%);">
+                💼
+            </div>
+            <div class="stat-content">
+                <div class="stat-value">{{ stats.active_sessions }}</div>
+                <div class="stat-label">الجلسات النشطة</div>
+            </div>
+        </div>
+        
+        <div class="stat-card">
+            <div class="stat-icon" style="background: linear-gradient(135deg, #ffc107 0%, #ffd54f 100%);">
+                💰
+            </div>
+            <div class="stat-content">
+                <div class="stat-value">{{ "%.0f"|format(stats.today_revenue) }} ج.م</div>
+                <div class="stat-label">إيرادات اليوم</div>
+            </div>
+        </div>
+        
+        <div class="stat-card">
+            <div class="stat-icon" style="background: linear-gradient(135deg, #dc3545 0%, #e83e8c 100%);">
+                🏢
+            </div>
+            <div class="stat-content">
+                <div class="stat-value">{{ stats.total_rooms }}</div>
+                <div class="stat-label">الغرف المتاحة</div>
+            </div>
+        </div>
+        
+        <div class="stat-card">
+            <div class="stat-icon" style="background: linear-gradient(135deg, #17a2b8 0%, #6f42c1 100%);">
+                👑
+            </div>
+            <div class="stat-content">
+                <div class="stat-value">{{ stats.active_memberships }}</div>
+                <div class="stat-label">الباقات النشطة</div>
+            </div>
+        </div>
+        
+        <div class="stat-card">
+            <div class="stat-icon" style="background: linear-gradient(135deg, #fd7e14 0%, #e74a3b 100%);">
+                ⭐
+            </div>
+            <div class="stat-content">
+                <div class="stat-value">{{ stats.membership_customers }}</div>
+                <div class="stat-label">عملاء مميزين</div>
+            </div>
+        </div>
+    </div>
+
+<!-- الإجراءات السريعة -->
+<div class="quick-actions">
+    <div class="section-header">
+        <h2><i class="fas fa-bolt"></i> الإجراءات السريعة</h2>
+        <span class="date">{{ today.strftime('%Y-%m-%d') }}</span>
+    </div>
+    <div class="actions-grid" style="display: flex; flex-direction: row; gap: 20px; flex-wrap: wrap;">
+        <button class="action-btn" onclick="window.location.href='{{ url_for('sessions') }}'" 
+                style="flex: 1; min-width: 200px; display: flex; flex-direction: row; align-items: center; gap: 1rem; padding: 1.5rem; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border-radius: 12px; border: none; cursor: pointer; transition: all 0.3s ease; box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3); text-align: right; justify-content: flex-start;">
+            <div class="action-icon" style="width: 50px; height: 50px; border-radius: 50%; background: rgba(255,255,255,0.2); display: flex; align-items: center; justify-content: center; font-size: 1.5rem; flex-shrink: 0;">
+                <i class="fas fa-plus-circle"></i>
+            </div>
+            <div class="action-text" style="font-size: 1rem; font-weight: 600; flex: 1;">فتح جلسة جديدة</div>
+        </button>
+        
+        <button class="action-btn" onclick="openNewCustomerModal()" 
+                style="flex: 1; min-width: 200px; display: flex; flex-direction: row; align-items: center; gap: 1rem; padding: 1.5rem; background: linear-gradient(135deg, #6c757d 0%, #868e96 100%); color: white; border-radius: 12px; border: none; cursor: pointer; transition: all 0.3s ease; box-shadow: 0 4px 15px rgba(108, 117, 125, 0.3); text-align: right; justify-content: flex-start;">
+            <div class="action-icon" style="width: 50px; height: 50px; border-radius: 50%; background: rgba(255,255,255,0.2); display: flex; align-items: center; justify-content: center; font-size: 1.5rem; flex-shrink: 0;">
+                <i class="fas fa-user-plus"></i>
+            </div>
+            <div class="action-text" style="font-size: 1rem; font-weight: 600; flex: 1;">إضافة عميل جديد</div>
+        </button>
+        
+        <button class="action-btn" onclick="window.location.href='{{ url_for('inventory') }}'" 
+                style="flex: 1; min-width: 200px; display: flex; flex-direction: row; align-items: center; gap: 1rem; padding: 1.5rem; background: linear-gradient(135deg, #ffc107 0%, #ffd54f 100%); color: #212529; border-radius: 12px; border: none; cursor: pointer; transition: all 0.3s ease; box-shadow: 0 4px 15px rgba(255, 193, 7, 0.3); text-align: right; justify-content: flex-start;">
+            <div class="action-icon" style="width: 50px; height: 50px; border-radius: 50%; background: rgba(0,0,0,0.1); display: flex; align-items: center; justify-content: center; font-size: 1.5rem; flex-shrink: 0;">
+                <i class="fas fa-boxes"></i>
+            </div>
+            <div class="action-text" style="font-size: 1rem; font-weight: 600; flex: 1;">إدارة المخزون</div>
+        </button>
+        
+        <button class="action-btn" onclick="window.location.href='{{ url_for('reports') }}'" 
+                style="flex: 1; min-width: 200px; display: flex; flex-direction: row; align-items: center; gap: 1rem; padding: 1.5rem; background: linear-gradient(135deg, #17a2b8 0%, #6f42c1 100%); color: white; border-radius: 12px; border: none; cursor: pointer; transition: all 0.3s ease; box-shadow: 0 4px 15px rgba(23, 162, 184, 0.3); text-align: right; justify-content: flex-start;">
+            <div class="action-icon" style="width: 50px; height: 50px; border-radius: 50%; background: rgba(255,255,255,0.2); display: flex; align-items: center; justify-content: center; font-size: 1.5rem; flex-shrink: 0;">
+                <i class="fas fa-chart-bar"></i>
+            </div>
+            <div class="action-text" style="font-size: 1rem; font-weight: 600; flex: 1;">عرض التقارير</div>
+        </button>
+    </div>
+</div>
+
+    <!-- المحتوى الرئيسي -->
+    <div class="main-content">
+        <!-- الجلسات النشطة -->
+        <div class="content-card">
+            <div class="card-header">
+                <h3>📋 الجلسات النشطة</h3>
+                <span class="badge active">{{ stats.active_sessions }}</span>
+            </div>
+            <div class="card-body">
+                {% if active_sessions %}
+                <div class="sessions-list">
+                    <table class="compact-table">
+                        <thead>
+                            <tr>
+                                <th>العميل</th>
+                                <th>الغرفة</th>
+                                <th>وقت البدء</th>
+                                <th>الإجراءات</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for session in active_sessions %}
+                            <tr>
+                                <td>
+                                    <div class="customer-info">
+                                        <strong>{{ session.customer.name if session.customer else 'ضيف' }}</strong>
+                                        {% if session.customer %}
+                                        <small>{{ session.customer.code }}</small>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                                <td>{{ session.room.name }}</td>
+                                <td>{{ format_time_12h(session.start_time) }}</td>
+                                <td>
+                                    <div style="display: flex; gap: 0.25rem; flex-wrap: wrap;">
+                                        <button class="btn btn-sm" onclick="endSession({{ session.id }})" 
+                                                style="display: inline-flex; align-items: center; gap: 0.25rem; background: linear-gradient(135deg, #dc3545 0%, #e83e8c 100%); color: white; padding: 0.5rem 0.75rem; font-size: 0.85rem;">
+                                            ⏹️ إنهاء
+                                        </button>
+                                        <button class="btn btn-sm" onclick="editSessionFromDashboard({{ session.id }})" 
+                                                style="display: inline-flex; align-items: center; gap: 0.25rem; background: linear-gradient(135deg, #ffc107 0%, #ffd54f 100%); color: #212529; padding: 0.5rem 0.75rem; font-size: 0.85rem;">
+                                            ⏰ وقت
+                                        </button>
+                                        <button class="btn btn-sm" onclick="viewSessionFromDashboard({{ session.id }})" 
+                                                style="display: inline-flex; align-items: center; gap: 0.25rem; background: linear-gradient(135deg, #17a2b8 0%, #6f42c1 100%); color: white; padding: 0.5rem 0.75rem; font-size: 0.85rem;">
+                                            👁️ تفاصيل
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="empty-state">
+                    <div class="empty-icon">
+                        😴
+                    </div>
+                    <h4>لا توجد جلسات نشطة حالياً</h4>
+                    <p>يمكنك بدء جلسات جديدة للعملاء أو الضيوف</p>
+                    <button class="btn" onclick="window.location.href='{{ url_for('sessions') }}'" 
+                            style="display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.75rem 1.5rem; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white;">
+                        ⚡ جلسة جديدة
+                    </button>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- أحدث العملاء -->
+        <div class="content-card">
+            <div class="card-header">
+                <h3>👥 أحدث العملاء</h3>
+                <span class="badge secondary">{{ stats.total_customers }}</span>
+            </div>
+            <div class="card-body">
+                {% if recent_customers %}
+                <div class="customers-list">
+                    <table class="compact-table">
+                        <thead>
+                            <tr>
+                                <th>الاسم</th>
+                                <th>الكود</th>
+                                <th>الكيلة</th>
+                                <th>تاريخ التسجيل</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for customer in recent_customers %}
+                            <tr>
+                                <td>
+                                    <div class="customer-info">
+                                        <strong>{{ customer.name }}</strong>
+                                        {% if customer.phone %}
+                                        <small>{{ customer.phone }}</small>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                                <td>{{ customer.code }}</td>
+                                <td>{{ customer.college or '-' }}</td>
+                                <td>{{ format_date(customer.created_at) }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="empty-state">
+                    <div class="empty-icon">
+                        👤❌
+                    </div>
+                    <h4>لا توجد عملاء مسجلين بعد</h4>
+                    <p>يمكنك إضافة عملاء جدد للنظام</p>
+                    <button class="btn" onclick="openNewCustomerModal()" 
+                            style="display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.75rem 1.5rem; background: linear-gradient(135deg, #6c757d 0%, #868e96 100%); color: white;">
+                        👤 عميل جديد
+                    </button>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- إحصائيات إضافية -->
+    <div class="secondary-stats">
+        <div class="mini-stat">
+            <div class="mini-icon" style="background: #28a745;">
+                🪑
+            </div>
+            <div class="mini-content">
+                <div class="mini-value">{{ stats.available_tables }}</div>
+                <div class="mini-label">ترابيز متاحة</div>
+            </div>
+        </div>
+        
+        <div class="mini-stat">
+            <div class="mini-icon" style="background: #ffc107;">
+                👑
+            </div>
+            <div class="mini-content">
+                <div class="mini-value">{{ stats.membership_customers }}</div>
+                <div class="mini-label">عملاء مميزين</div>
+            </div>
+        </div>
+        
+        <div class="mini-stat">
+            <div class="mini-icon" style="background: #dc3545;">
+                ⏱️
+            </div>
+            <div class="mini-content">
+                <div class="mini-value" id="currentTime">--:--</div>
+                <div class="mini-label">الوقت الحالي</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- المودالات -->
+<!-- مودال إضافة عميل -->
+<div id="newCustomerModal" class="modal-overlay">
+    <div class="modal-dialog">
+        <div class="modal-header">
+            <h3>👤 إضافة عميل جديد</h3>
+            <button class="close-btn" onclick="closeModal('newCustomerModal')">&times;</button>
+        </div>
+        <div class="modal-body">
+            <form id="customerForm" onsubmit="addCustomer(event)">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>الاسم الكامل *</label>
+                        <input type="text" name="name" class="form-control" required 
+                               placeholder="أدخل الاسم الكامل">
+                    </div>
+                    <div class="form-group">
+                        <label>رقم الهاتف</label>
+                        <input type="tel" name="phone" class="form-control" 
+                               placeholder="أدخل رقم الهاتف">
+                    </div>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>الكيلة</label>
+                        <input type="text" name="college" class="form-control" 
+                               placeholder="أدخل اسم الكيلة">
+                    </div>
+                    <div class="form-group">
+                        <label>البريد الإلكتروني</label>
+                        <input type="email" name="email" class="form-control" 
+                               placeholder="أدخل البريد الإلكتروني">
+                    </div>
+                </div>
+                
+                <div class="modal-footer">
+                    <button type="button" class="btn" onclick="closeModal('newCustomerModal')" 
+                            style="display: inline-flex; align-items: center; gap: 0.5rem; background: linear-gradient(135deg, #6c757d 0%, #868e96 100%); color: white; padding: 0.75rem 1.5rem;">
+                        ❌ إلغاء
+                    </button>
+                    <button type="submit" class="btn" 
+                            style="display: inline-flex; align-items: center; gap: 0.5rem; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 0.75rem 1.5rem;">
+                        💾 حفظ العميل
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- مودال مسح البيانات -->
+<div id="resetDataModal" class="modal-overlay">
+    <div class="modal-dialog">
+        <div class="modal-header">
+            <h3>⚠️ مسح جميع البيانات</h3>
+            <button class="close-btn" onclick="closeModal('resetDataModal')">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="warning-message">
+                <div class="warning-icon">
+                    ⚠️
+                </div>
+                <h4 style="color: #dc3545; margin: 20px 0 10px;">تحذير!</h4>
+                <p style="margin-bottom: 15px;">أنت على وشك مسح <strong>جميع البيانات</strong> بما في ذلك:</p>
+                <ul style="text-align: right; margin-bottom: 20px; padding-right: 20px;">
+                    <li>جميع العملاء</li>
+                    <li>جميع الجلسات</li>
+                    <li>جميع المنتجات المضافة</li>
+                    <li>جميع الإحصائيات</li>
+                </ul>
+                <p style="color: #dc3545; font-weight: bold; margin-bottom: 20px;">
+                    سيتم عمل نسخة احتياطية تلقائياً قبل المسح
+                </p>
+                <p style="color: #dc3545; font-weight: bold; margin-bottom: 20px;">
+                    هذا الإجراء لا يمكن التراجع عنه!
+                </p>
+                
+                <div class="form-group" style="margin-top: 20px;">
+                    <label style="color: #dc3545;">اكتب "مسح البيانات" للتأكيد:</label>
+                    <input type="text" id="confirmText" class="form-control" 
+                           placeholder="مسح البيانات" style="text-align: center; border-color: #dc3545;">
+                </div>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn" onclick="closeModal('resetDataModal')" 
+                    style="display: inline-flex; align-items: center; gap: 0.5rem; background: linear-gradient(135deg, #6c757d 0%, #868e96 100%); color: white; padding: 0.75rem 1.5rem;">
+                ❌ إلغاء
+            </button>
+            <button class="btn" onclick="resetAllData()" id="resetBtn" disabled 
+                    style="display: inline-flex; align-items: center; gap: 0.5rem; background: linear-gradient(135deg, #dc3545 0%, #e83e8c 100%); color: white; padding: 0.75rem 1.5rem;">
+                🗑️ تأكيد المسح
+            </button>
+        </div>
+    </div>
+</div>
+
+<style>
+/* تصميم صفحة اللوحة */
+.dashboard-page {
+    padding: 20px;
+    max-width: 1400px;
+    margin: 0 auto;
+}
+
+/* رأس الصفحة */
+.page-header {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    padding: 25px 30px;
+    border-radius: 12px;
+    margin-bottom: 25px;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+}
+
+.header-content {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 20px;
+}
+
+.header-text h1 {
+    margin: 0;
+    font-size: 28px;
+    font-weight: 700;
+}
+
+.header-text .subtitle {
+    margin: 8px 0 0;
+    opacity: 0.9;
+    font-size: 15px;
+}
+
+.user-info {
+    background: rgba(255, 255, 255, 0.2);
+    padding: 12px 20px;
+    border-radius: 8px;
+    backdrop-filter: blur(10px);
+}
+
+.user-details {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+}
+
+.username {
+    font-weight: 600;
+    font-size: 16px;
+}
+
+.user-role {
+    background: rgba(255,255,255,0.3);
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+/* لوحة المدير */
+.admin-panel {
+    background: white;
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 25px;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.08);
+    border-left: 4px solid #dc3545;
+}
+
+.panel-header h3 {
+    margin: 0 0 5px;
+    color: #dc3545;
+    font-size: 18px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.panel-header p {
+    margin: 0;
+    color: #6c757d;
+    font-size: 14px;
+}
+
+.panel-actions {
+    margin-top: 15px;
+    display: flex;
+    gap: 12px;
+}
+
+/* الإحصائيات الرئيسية */
+.main-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 20px;
+    margin-bottom: 25px;
+}
+
+.stat-card {
+    background: white;
+    border-radius: 12px;
+    padding: 20px;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.08);
+    transition: transform 0.3s ease;
+}
+
+.stat-card:hover {
+    transform: translateY(-5px);
+}
+
+.stat-icon {
+    width: 60px;
+    height: 60px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 24px;
+}
+
+.stat-content {
+    flex: 1;
+}
+
+.stat-value {
+    font-size: 28px;
+    font-weight: 700;
+    color: #333;
+    line-height: 1;
+    margin-bottom: 5px;
+}
+
+.stat-label {
+    color: #666;
+    font-size: 14px;
+    font-weight: 500;
+}
+
+/* الإجراءات السريعة */
+.quick-actions {
+    background: white;
+    border-radius: 12px;
+    padding: 25px;
+    margin-bottom: 25px;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.08);
+}
+
+.section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+}
+
+.section-header h2 {
+    margin: 0;
+    font-size: 20px;
+    color: #333;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.section-header .date {
+    color: #6c757d;
+    font-size: 14px;
+    background: #f8f9fa;
+    padding: 6px 12px;
+    border-radius: 20px;
+}
+
+.actions-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 20px;
+}
+
+.action-btn {
+    background: white;
+    border-radius: 12px;
+    padding: 1.5rem;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 15px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+    border: none;
+}
+
+.action-btn:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 10px 20px rgba(0,0,0,0.15);
+}
+
+.action-icon {
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+}
+
+.action-text {
+    font-size: 1rem;
+    font-weight: 600;
+}
+
+/* المحتوى الرئيسي */
+.main-content {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(500px, 1fr));
+    gap: 25px;
+    margin-bottom: 25px;
+}
+
+.content-card {
+    background: white;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.08);
+}
+
+.content-card .card-header {
+    padding: 20px 25px;
+    background: #f8f9fa;
+    border-bottom: 1px solid #e9ecef;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.content-card .card-header h3 {
+    margin: 0;
+    font-size: 18px;
+    color: #333;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.badge {
+    padding: 6px 12px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.badge.active {
+    background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+    color: white;
+}
+
+.badge.secondary {
+    background: linear-gradient(135deg, #6c757d 0%, #868e96 100%);
+    color: white;
+}
+
+.card-body {
+    padding: 25px;
+}
+
+/* الجداول المدمجة */
+.compact-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.compact-table th {
+    background: #f8f9fa;
+    padding: 12px 15px;
+    text-align: right;
+    font-weight: 600;
+    color: #495057;
+    border-bottom: 2px solid #dee2e6;
+    font-size: 13px;
+}
+
+.compact-table td {
+    padding: 12px 15px;
+    border-bottom: 1px solid #e9ecef;
+    vertical-align: middle;
+    font-size: 13px;
+}
+
+.compact-table tbody tr:hover {
+    background-color: #f8f9fa;
+}
+
+.customer-info {
+    line-height: 1.4;
+}
+
+.customer-info strong {
+    display: block;
+    font-weight: 600;
+    color: #333;
+}
+
+.customer-info small {
+    display: block;
+    color: #666;
+    font-size: 11px;
+    margin-top: 3px;
+}
+
+/* الحالة الفارغة */
+.empty-state {
+    text-align: center;
+    padding: 40px 20px;
+    color: #6c757d;
+}
+
+.empty-icon {
+    margin-bottom: 20px;
+    font-size: 3rem;
+    opacity: 0.5;
+}
+
+.empty-state h4 {
+    font-size: 18px;
+    margin-bottom: 10px;
+    color: #333;
+}
+
+.empty-state p {
+    margin-bottom: 20px;
+    font-size: 14px;
+}
+
+/* الإحصائيات الثانوية */
+.secondary-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 20px;
+}
+
+.mini-stat {
+    background: white;
+    border-radius: 12px;
+    padding: 20px;
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.08);
+}
+
+.mini-icon {
+    width: 50px;
+    height: 50px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 20px;
+}
+
+.mini-content {
+    flex: 1;
+}
+
+.mini-value {
+    font-size: 22px;
+    font-weight: 700;
+    color: #333;
+    line-height: 1;
+    margin-bottom: 3px;
+}
+
+.mini-label {
+    color: #666;
+    font-size: 13px;
+    font-weight: 500;
+}
+
+/* المودالات */
+.modal-overlay {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0,0,0,0.5);
+    z-index: 1000;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    backdrop-filter: blur(5px);
+}
+
+.modal-dialog {
+    background: white;
+    border-radius: 16px;
+    max-width: 500px;
+    width: 100%;
+    max-height: 90vh;
+    overflow: hidden;
+    animation: modalSlideIn 0.3s ease;
+    box-shadow: 0 25px 50px rgba(0,0,0,0.25);
+    margin: auto;
+    position: relative;
+    top: 50%;
+    transform: translateY(-50%);
+}
+
+.modal-header {
+    padding: 1.5rem 2rem;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.modal-header h3 {
+    margin: 0;
+    font-size: 1.25rem;
+    color: white;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.close-btn {
+    background: rgba(255,255,255,0.2);
+    border: none;
+    font-size: 1.5rem;
+    cursor: pointer;
+    color: white;
+    padding: 0.5rem;
+    border-radius: 50%;
+    transition: all 0.3s ease;
+    width: 40px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.close-btn:hover {
+    background: rgba(255,255,255,0.3);
+    transform: rotate(90deg);
+}
+
+.modal-body {
+    padding: 2rem;
+    max-height: calc(90vh - 120px);
+    overflow-y: auto;
+}
+
+.modal-footer {
+    padding: 1.5rem 2rem;
+    border-top: 2px solid #f8f9fa;
+    background: #f8f9fa;
+    display: flex;
+    gap: 1rem;
+    justify-content: flex-end;
+}
+
+/* النماذج */
+.form-group {
+    margin-bottom: 20px;
+}
+
+.form-group label {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: 600;
+    color: #333;
+    font-size: 14px;
+}
+
+.form-control {
+    width: 100%;
+    padding: 12px 15px;
+    border: 2px solid #e0e0e0;
+    border-radius: 8px;
+    font-size: 14px;
+    transition: border-color 0.3s;
+}
+
+.form-control:focus {
+    outline: none;
+    border-color: #667eea;
+    box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+}
+
+.form-row {
+    display: flex;
+    gap: 20px;
+    margin-bottom: 20px;
+}
+
+.form-row .form-group {
+    flex: 1;
+    margin-bottom: 0;
+}
+
+/* رسالة التحذير */
+.warning-message {
+    text-align: center;
+}
+
+.warning-icon {
+    font-size: 3rem;
+    margin-bottom: 20px;
+    color: #dc3545;
+}
+
+/* Responsive */
+@media (max-width: 1200px) {
+    .main-content {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 992px) {
+    .main-stats {
+        grid-template-columns: repeat(2, 1fr);
+    }
+    
+    .actions-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (max-width: 768px) {
+    .dashboard-page {
+        padding: 15px;
+    }
+    
+    .page-header {
+        padding: 20px;
+    }
+    
+    .header-content {
+        flex-direction: column;
+        align-items: stretch;
+        text-align: center;
+    }
+    
+    .user-info {
+        justify-content: center;
+    }
+    
+    .main-stats {
+        grid-template-columns: 1fr;
+        gap: 15px;
+    }
+    
+    .stat-card {
+        padding: 15px;
+    }
+    
+    .actions-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .main-content {
+        grid-template-columns: 1fr;
+        gap: 15px;
+    }
+    
+    .secondary-stats {
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        gap: 15px;
+    }
+    
+    .form-row {
+        flex-direction: column;
+        gap: 15px;
+    }
+    
+    .modal-dialog {
+        margin: 10px;
+        max-height: 95vh;
+        width: 95%;
+    }
+    
+    .modal-body {
+        padding: 20px;
+        max-height: calc(95vh - 120px);
+    }
+}
+
+@media (max-width: 576px) {
+    .header-text h1 {
+        font-size: 24px;
+    }
+    
+    .stat-value {
+        font-size: 24px;
+    }
+    
+    .action-btn {
+        padding: 20px 15px;
+    }
+    
+    .compact-table th,
+    .compact-table td {
+        padding: 10px 8px;
+        font-size: 12px;
+    }
+}
+</style>
+
+<script>
+// تحديث الوقت الحالي
+function updateCurrentTime() {
+    const now = new Date();
+    let hours = now.getHours();
+    const minutes = now.getMinutes().toString().padStart(2, '0');
+    const ampm = hours >= 12 ? 'م' : 'ص';
+    hours = hours % 12;
+    hours = hours ? hours : 12;
+    const timeString = hours.toString().padStart(2, '0') + ':' + minutes + ' ' + ampm;
+    
+    const timeElement = document.getElementById('currentTime');
+    if (timeElement) {
+        timeElement.textContent = timeString;
+    }
+}
+
+// إنشاء نسخة احتياطية
+async function createBackup() {
+    try {
+        showAlert('جاري إنشاء نسخة احتياطية...', 'warning');
+        
+        const response = await fetch('/api/create-backup', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            }
+        });
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            showAlert('✅ تم إنشاء النسخة الاحتياطية بنجاح!', 'success');
+            
+            // تحميل ملف JSON تلقائياً
+            if (result.backup_data) {
+                const blob = new Blob([JSON.stringify(result.backup_data, null, 2)], { 
+                    type: 'application/json; charset=utf-8' 
+                });
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `backup_${new Date().toISOString().split('T')[0]}.json`;
+                document.body.appendChild(a);
+                a.click();
+                window.URL.revokeObjectURL(url);
+                document.body.removeChild(a);
+            }
+        } else {
+            showAlert(result.message, 'error');
+        }
+    } catch (error) {
+        showAlert('❌ حدث خطأ أثناء إنشاء النسخة الاحتياطية', 'error');
+    }
+}
+
+// عرض مودال مسح البيانات
+function showResetModal() {
+    document.getElementById('confirmText').value = '';
+    document.getElementById('resetBtn').disabled = true;
+    openModal('resetDataModal');
+}
+
+// تفعيل زر المسح عند الكتابة الصحيحة
+document.getElementById('confirmText')?.addEventListener('input', function() {
+    const resetBtn = document.getElementById('resetBtn');
+    if (resetBtn) {
+        resetBtn.disabled = this.value !== 'مسح البيانات';
+    }
+});
+
+// مسح جميع البيانات
+async function resetAllData() {
+    if (!confirm('⚠️ التأكيد النهائي! هل أنت متأكد من مسح جميع البيانات؟')) {
+        return;
+    }
+    
+    try {
+        showAlert('🔄 جاري عمل نسخة احتياطية ثم مسح جميع البيانات...', 'warning');
+        
+        const response = await fetch('/api/reset-all-data', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            }
+        });
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            showAlert('✅ تم مسح جميع البيانات بنجاح! سيتم إعادة تحميل الصفحة...', 'success');
+            closeModal('resetDataModal');
+            setTimeout(() => {
+                window.location.reload();
+            }, 3000);
+        } else {
+            showAlert(result.message, 'error');
+        }
+    } catch (error) {
+        showAlert('❌ حدث خطأ أثناء مسح البيانات', 'error');
+    }
+}
+
+// إنهاء الجلسة
+async function endSession(sessionId) {
+    if (!confirm('هل أنت متأكد من إنهاء هذه الجلسة؟')) return;
+    
+    try {
+        const response = await fetch(`/api/sessions/${sessionId}/end`, {
+            method: 'POST'
+        });
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            showAlert(`✅ تم إنهاء الجلسة بنجاح! المبلغ: ${result.total_amount} ج.م`, 'success');
+            setTimeout(() => {
+                window.location.reload();
+            }, 1500);
+        } else {
+            showAlert(result.message, 'error');
+        }
+    } catch (error) {
+        showAlert('❌ حدث خطأ أثناء إنهاء الجلسة', 'error');
+    }
+}
+
+// تحرير جلسة من الداشبورد
+async function editSessionFromDashboard(sessionId) {
+    try {
+        const newStartTime = prompt('⏰ أدخل وقت البدء الجديد (HH:MM):', 
+            new Date().toLocaleTimeString('en-US', {hour12: false}).slice(0,5));
+        
+        if (newStartTime) {
+            const today = new Date().toISOString().split('T')[0];
+            const updateData = {
+                start_time: `${today}T${newStartTime}:00`
+            };
+            
+            const response = await fetch(`/api/sessions/${sessionId}/time`, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(updateData)
+            });
+            
+            const result = await response.json();
+            
+            if (result.success) {
+                showAlert('✅ تم تعديل وقت الجلسة بنجاح', 'success');
+                setTimeout(() => {
+                    window.location.reload();
+                }, 1500);
+            } else {
+                showAlert(result.message, 'error');
+            }
+        }
+    } catch (error) {
+        showAlert('❌ حدث خطأ في تعديل الوقت', 'error');
+    }
+}
+
+// عرض تفاصيل الجلسة من الداشبورد
+async function viewSessionFromDashboard(sessionId) {
+    try {
+        const response = await fetch(`/api/sessions/${sessionId}/details`);
+        if (!response.ok) throw new Error('Failed to load details');
+        const session = await response.json();
+        
+        let message = `📋 تفاصيل الجلسة #${session.id}\n\n`;
+        message += `👤 العميل: ${session.customer_name}\n`;
+        message += `🏢 الغرفة: ${session.room_name}\n`;
+        message += `⏰ وقت البدء: ${session.start_time}\n`;
+        message += `⏹️ وقت الانتهاء: ${session.end_time || 'لم تنتهي'}\n`;
+        message += `⏱️ المدة: ${session.total_hours} ساعة\n`;
+        message += `💰 المبلغ: ${session.total_amount} ج.م\n`;
+        message += `📊 الحالة: ${session.status === 'active' ? 'نشطة' : 'منتهية'}`;
+        
+        alert(message);
+    } catch (error) {
+        showAlert('❌ حدث خطأ في تحميل التفاصيل', 'error');
+    }
+}
+
+// فتح مودال إضافة عميل
+function openNewCustomerModal() {
+    openModal('newCustomerModal');
+}
+
+// إضافة عميل جديد
+async function addCustomer(e) {
+    e.preventDefault();
+    
+    const formData = new FormData(e.target);
+    const data = Object.fromEntries(formData);
+    
+    try {
+        const response = await fetch('/api/customers', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(data)
+        });
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            showAlert('✅ تم إضافة العميل بنجاح!', 'success');
+            closeModal('newCustomerModal');
+            e.target.reset();
+            setTimeout(() => {
+                window.location.reload();
+            }, 1500);
+        } else {
+            showAlert(result.message, 'error');
+        }
+    } catch (error) {
+        showAlert('❌ حدث خطأ أثناء إضافة العميل', 'error');
+    }
+}
+
+// فتح وإغلاق المودالات
+function openModal(modalId) {
+    const modal = document.getElementById(modalId);
+    if (modal) {
+        modal.style.display = 'flex';
+        document.body.style.overflow = 'hidden';
+        modal.style.alignItems = 'center';
+        modal.style.justifyContent = 'center';
+    }
+}
+
+function closeModal(modalId) {
+    const modal = document.getElementById(modalId);
+    if (modal) {
+        modal.style.display = 'none';
+        document.body.style.overflow = 'auto';
+    }
+}
+
+// عرض التنبيهات
+function showAlert(message, type = 'success') {
+    const oldAlerts = document.querySelectorAll('.alert');
+    oldAlerts.forEach(alert => alert.remove());
+    
+    const alert = document.createElement('div');
+    alert.className = `alert alert-${type}`;
+    alert.style.cssText = `
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        padding: 15px 20px;
+        border-radius: 8px;
+        color: white;
+        font-weight: 600;
+        z-index: 2000;
+        animation: slideIn 0.3s ease;
+        box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    `;
+    
+    if (type === 'success') {
+        alert.style.background = 'linear-gradient(135deg, #28a745 0%, #20c997 100%)';
+    } else if (type === 'error') {
+        alert.style.background = 'linear-gradient(135deg, #dc3545 0%, #e83e8c 100%)';
+    } else if (type === 'warning') {
+        alert.style.background = 'linear-gradient(135deg, #ffc107 0%, #ffd54f 100%)';
+        alert.style.color = '#212529';
+    } else if (type === 'info') {
+        alert.style.background = 'linear-gradient(135deg, #17a2b8 0%, #6f42c1 100%)';
+    }
+    
+    alert.innerHTML = `
+        <span style="font-size: 1.2rem;">${type === 'success' ? '✅' : type === 'error' ? '❌' : type === 'warning' ? '⚠️' : 'ℹ️'}</span>
+        <span>${message}</span>
+    `;
+    
+    document.body.appendChild(alert);
+    
+    setTimeout(() => {
+        alert.style.animation = 'slideOut 0.3s ease';
+        setTimeout(() => alert.remove(), 300);
+    }, 3000);
+}
+
+// إضافة أنيميشن للتنبيهات
+const style = document.createElement('style');
+style.textContent = `
+    @keyframes slideIn {
+        from {
+            transform: translateX(100%);
+            opacity: 0;
+        }
+        to {
+            transform: translateX(0);
+            opacity: 1;
+        }
+    }
+    
+    @keyframes slideOut {
+        from {
+            transform: translateX(0);
+            opacity: 1;
+        }
+        to {
+            transform: translateX(100%);
+            opacity: 0;
+        }
+    }
+    
+    @keyframes modalSlideIn {
+        from {
+            opacity: 0;
+            transform: translateY(-50px) scale(0.9);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(-50%) scale(1);
+        }
+    }
+`;
+document.head.appendChild(style);
+
+// تهيئة الصفحة
+document.addEventListener('DOMContentLoaded', function() {
+    // تحديث الوقت الحالي فوراً ثم كل دقيقة
+    updateCurrentTime();
+    setInterval(updateCurrentTime, 60000);
+    
+    // إضافة تأثيرات للبطاقات
+    const cards = document.querySelectorAll('.stat-card, .action-btn, .content-card, .mini-stat');
+    cards.forEach(card => {
+        card.addEventListener('mouseenter', function() {
+            this.style.transform = 'translateY(-5px)';
+        });
+        
+        card.addEventListener('mouseleave', function() {
+            this.style.transform = 'translateY(0)';
+        });
+    });
+    
+    // إغلاق المودال عند النقر خارج المحتوى
+    window.onclick = function(event) {
+        const modals = document.querySelectorAll('.modal-overlay');
+        modals.forEach(modal => {
+            if (event.target === modal) {
+                closeModal(modal.id);
+            }
+        });
+    };
+    
+    // إغلاق المودال بالزر Esc
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') {
+            const modals = document.querySelectorAll('.modal-overlay');
+            modals.forEach(modal => {
+                if (modal.style.display === 'flex') {
+                    closeModal(modal.id);
+                }
+            });
+        }
+    });
+});
+</script>
+{% endblock %}

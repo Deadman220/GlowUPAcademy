@@ -1,0 +1,781 @@
+{% extends "base.html" %}
+
+{% block title %}إدارة العملاء - GlowUp Academy{% endblock %}
+
+{% block content %}
+<div class="customers">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+        <h1>👥 إدارة العملاء</h1>
+        <button class="btn" onclick="openModal('newCustomerModal')">➕ عميل جديد</button>
+    </div>
+
+    <!-- شريط البحث -->
+    <div class="card">
+        <div style="display: flex; gap: 1rem; align-items: center;">
+            <input type="text" id="searchInput" placeholder="🔍 ابحث عن عميل بالاسم أو الكود أو الهاتف..." style="flex: 1;">
+            <button class="btn" onclick="searchCustomers()">بحث</button>
+            <button class="btn btn-danger" onclick="clearSearch()">إعادة تعيين</button>
+        </div>
+    </div>
+
+    <!-- جدول العملاء -->
+    <div class="card">
+        <h2>قائمة العملاء</h2>
+        <table id="customersTable">
+            <thead>
+                <tr>
+                    <th>الكود</th>
+                    <th>الاسم</th>
+                    <th>الهاتف</th>
+                    <th>الكيلة</th>
+                    <th>البريد</th>
+                    <th>الساعات</th>
+                    <th>الإجمالي</th>
+                    <th>الباقة</th>
+                    <th>تاريخ التسجيل</th>
+                    <th>الإجراءات</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for customer in customers %}
+                <tr data-customer-id="{{ customer.id }}">
+                    <td><strong>{{ customer.code }}</strong></td>
+                    <td>{{ customer.name }}</td>
+                    <td>{{ customer.phone or '-' }}</td>
+                    <td>{{ customer.college or '-' }}</td>
+                    <td>{{ customer.email or '-' }}</td>
+                    <td>{{ "%.1f"|format(customer.total_hours) }} ساعة</td>
+                    <td>{{ "%.0f"|format(customer.total_spent) }} ج.م</td>
+                    <td>
+                        {% if customer.memberships %}
+                            {% set active_membership = customer.memberships|selectattr('is_active')|first %}
+                            {% if active_membership %}
+                                <span class="membership-badge"
+                                      title="باقة {{ active_membership.plan.name }} - {{ active_membership.remaining_hours }} ساعة متبقية">
+                                    🎫 {{ "%.0f"|format(active_membership.remaining_hours) }} س
+                                </span>
+                            {% else %}
+                                <span style="color: #6c757d;">-</span>
+                            {% endif %}
+                        {% else %}
+                            <span style="color: #6c757d;">-</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ customer.created_at.strftime('%Y-%m-%d') }}</td>
+                    <td>
+                        <div style="display: flex; gap: 0.25rem; flex-wrap: wrap;">
+                            <button class="btn" style="padding: 0.25rem 0.5rem; font-size: 0.8rem;" 
+                                    onclick="editCustomer({{ customer.id }}, '{{ customer.code }}', '{{ customer.name }}', '{{ customer.phone }}', '{{ customer.college }}', '{{ customer.email }}')">
+                                ✏️ تعديل
+                            </button>
+                            <button class="btn btn-success" style="padding: 0.25rem 0.5rem; font-size: 0.8rem;"
+                                    onclick="purchaseMembership({{ customer.id }}, '{{ customer.name }}')">
+                                🎫 شراء باقة
+                            </button>
+                            <button class="btn btn-info" style="padding: 0.25rem 0.5rem; font-size: 0.8rem;"
+                                    onclick="showMembershipInfo({{ customer.id }}, '{{ customer.name }}')">
+                                ℹ️ معلومات الباقة
+                            </button>
+                            <button class="btn btn-danger" style="padding: 0.25rem 0.5rem; font-size: 0.8rem;"
+                                    onclick="deleteCustomer({{ customer.id }}, '{{ customer.name }}')">
+                                🗑️ حذف
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        
+        {% if not customers %}
+        <p style="text-align: center; color: #6c757d; padding: 3rem;">
+            لا توجد عملاء مسجلين بعد. 
+            <a href="javascript:void(0)" onclick="openModal('newCustomerModal')" style="color: #667eea;">اضغط هنا لإضافة عميل جديد</a>
+        </p>
+        {% endif %}
+    </div>
+</div>
+
+<!-- في customers.html - تحديث مودال إضافة العميل -->
+<div id="newCustomerModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2>👥 إضافة عميل جديد</h2>
+        </div>
+        <div class="modal-body">
+            <form id="customerForm" class="modal-form">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="code">كود العميل *</label>
+                        <input type="text" id="code" name="code" required placeholder="مثال: CUST001">
+                    </div>
+                    <div class="form-group">
+                        <label for="name">الاسم الكامل *</label>
+                        <input type="text" id="name" name="name" required>
+                    </div>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="phone">رقم الهاتف</label>
+                        <input type="tel" id="phone" name="phone">
+                    </div>
+                    <div class="form-group">
+                        <label for="college">الكيلة</label>
+                        <input type="text" id="college" name="college">
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="email">البريد الإلكتروني</label>
+                    <input type="email" id="email" name="email">
+                </div>
+            </form>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn" onclick="submitCustomerForm()">💾 حفظ العميل</button>
+            <button type="button" class="btn btn-danger" onclick="closeModal('newCustomerModal')">إلغاء</button>
+        </div>
+    </div>
+</div>
+
+<!-- مودال تعديل عميل - معدل -->
+<div id="editCustomerModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2>✏️ تعديل بيانات العميل</h2>
+        </div>
+        <div class="modal-body">
+            <form id="editCustomerForm" class="modal-form">
+                <input type="hidden" id="edit_customer_id" name="customer_id">
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="edit_code">كود العميل</label>
+                        <input type="text" id="edit_code" name="code" readonly style="background: #f8f9fa;">
+                    </div>
+                    <div class="form-group">
+                        <label for="edit_name">الاسم الكامل *</label>
+                        <input type="text" id="edit_name" name="name" required>
+                    </div>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="edit_phone">رقم الهاتف</label>
+                        <input type="tel" id="edit_phone" name="phone">
+                    </div>
+                    <div class="form-group">
+                        <label for="edit_college">الكيلة</label>
+                        <input type="text" id="edit_college" name="college">
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="edit_email">البريد الإلكتروني</label>
+                    <input type="email" id="edit_email" name="email">
+                </div>
+            </form>
+        </div>
+        <div class="modal-footer">
+            <button type="submit" form="editCustomerForm" class="btn">💾 حفظ التعديلات</button>
+            <button type="button" class="btn btn-danger" onclick="closeModal('editCustomerModal')">إلغاء</button>
+        </div>
+    </div>
+</div>
+
+<style>
+.plan-option {
+    border: 2px solid #667eea;
+    border-radius: 10px;
+    padding: 1rem;
+    margin-bottom: 1rem;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    background: white;
+}
+
+.plan-option:hover {
+    background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    border-color: #4facfe;
+}
+
+.plan-option.selected {
+    border-color: #28a745;
+    background: linear-gradient(135deg, #d4edda 0%, #c3e6cb 100%);
+}
+
+.plan-features {
+    margin-top: 0.5rem;
+    padding-top: 0.5rem;
+    border-top: 1px solid #e9ecef;
+}
+
+.plan-feature {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.25rem;
+    font-size: 0.9rem;
+    color: #6c757d;
+}
+</style>
+
+<script>
+// تحديث إحصائيات العملاء تلقائياً
+async function refreshCustomerStats() {
+    try {
+        console.log('🔄 جاري تحديث إحصائيات العملاء...');
+        
+        const response = await fetch('/api/realtime-stats');
+        if (response.ok) {
+            const result = await response.json();
+            if (result.success) {
+                console.log('✅ تم تحديث إحصائيات العملاء');
+                
+                // تحديث الأرقام في الواجهة إذا كانت موجودة
+                const customerCountElements = document.querySelectorAll('[data-stat="customers"]');
+                customerCountElements.forEach(el => {
+                    el.textContent = result.stats.total_customers;
+                });
+                
+                const membershipCountElements = document.querySelectorAll('[data-stat="memberships"]');
+                membershipCountElements.forEach(el => {
+                    el.textContent = result.stats.customers_with_memberships;
+                });
+            }
+        }
+    } catch (error) {
+        console.error('❌ خطأ في تحديث الإحصائيات:', error);
+    }
+}
+
+// في customers.html - إضافة هذه الدوال
+// نظام التزامن بين الصفحات
+function setupSessionSync() {
+    // الاستماع لتحديثات الجلسات من التبويبات الأخرى
+    window.addEventListener('storage', function(e) {
+        if (e.key === 'session_updated') {
+            console.log('📢 تم تحديث الجلسات من تبويب آخر');
+            showAlert('تم تحديث بيانات الجلسات تلقائياً', 'info');
+            setTimeout(() => {
+                window.location.reload();
+            }, 1500);
+        }
+        
+        if (e.key === 'membership_updated') {
+            console.log('📢 تم تحديث الباقات من تبويب آخر');
+            showAlert('تم تحديث بيانات الباقات تلقائياً', 'info');
+            setTimeout(() => {
+                window.location.reload();
+            }, 1500);
+        }
+    });
+}
+
+// إرسال إشعار تحديث عند تعديل الباقة
+function notifyMembershipUpdate() {
+    if (typeof(Storage) !== "undefined") {
+        localStorage.setItem('membership_updated', Date.now().toString());
+    }
+}
+
+// في دالة شراء الباقة - بعد النجاح
+if (result && result.success) {
+    showAlert(`✅ تم شراء الباقة "${selectedPlan.name}" للعميل ${customerName} بنجاح!`, 'success');
+    closeMembershipModal();
+    
+    // إشعار التبويبات الأخرى بالتحديث
+    notifyMembershipUpdate();
+    
+    // تحديث بيانات العملاء بعد شراء الباقة
+    onSessionUpdated();
+    
+    setTimeout(() => {
+        window.location.reload();
+    }, 1500);
+}
+
+// استدعاء نظام التزامن عند تحميل الصفحة
+document.addEventListener('DOMContentLoaded', function() {
+    setupSessionSync();
+});
+
+// تحديث بيانات العميل المحدد
+async function refreshCustomerData(customerId) {
+    try {
+        const response = await fetch(`/api/customers/${customerId}/stats`);
+        if (response.ok) {
+            const result = await response.json();
+            if (result.success) {
+                // تحديث الصف في الجدول
+                const row = document.querySelector(`tr[data-customer-id="${customerId}"]`);
+                if (row) {
+                    const hoursCell = row.cells[5]; // خلية الساعات
+                    const spentCell = row.cells[6]; // خلية الإجمالي
+                    
+                    if (hoursCell) {
+                        hoursCell.textContent = `${result.stats.total_hours.toFixed(1)} ساعة`;
+                    }
+                    if (spentCell) {
+                        spentCell.textContent = `${Math.ceil(result.stats.total_spent)} ج.م`;
+                    }
+                }
+            }
+        }
+    } catch (error) {
+        console.error('❌ خطأ في تحديث بيانات العميل:', error);
+    }
+}
+
+// تحديث جميع بيانات العملاء
+async function refreshAllCustomers() {
+    try {
+        const rows = document.querySelectorAll('#customersTable tbody tr');
+        for (const row of rows) {
+            const customerId = row.getAttribute('data-customer-id');
+            if (customerId) {
+                await refreshCustomerData(parseInt(customerId));
+                // انتظار بسيط لتجنب إغراق الخادم
+                await new Promise(resolve => setTimeout(resolve, 100));
+            }
+        }
+    } catch (error) {
+        console.error('❌ خطأ في تحديث جميع العملاء:', error);
+    }
+}
+
+// تحديث تلقائي كل 30 ثانية
+setInterval(refreshCustomerStats, 30000);
+
+// تحديث عند تحميل الصفحة
+document.addEventListener('DOMContentLoaded', function() {
+    refreshCustomerStats();
+    
+    // تحديث بعد 5 ثوانٍ من تحميل الصفحة
+    setTimeout(refreshAllCustomers, 5000);
+});
+
+// تحديث بعد أي إجراء (تعديل جلسة، إنهاء جلسة، إلخ)
+function onSessionUpdated() {
+    refreshCustomerStats();
+    setTimeout(refreshAllCustomers, 1000);
+}
+
+// إضافة عميل جديد - معدل
+async function submitCustomerForm() {
+    const code = document.getElementById('code').value;
+    const name = document.getElementById('name').value;
+    const phone = document.getElementById('phone').value;
+    const college = document.getElementById('college').value;
+    const email = document.getElementById('email').value;
+    
+    if (!code || !name) {
+        showAlert('كود العميل والاسم الكامل مطلوبان', 'error');
+        return;
+    }
+    
+    const data = {
+        code: code,
+        name: name,
+        phone: phone || '',
+        college: college || '',
+        email: email || ''
+    };
+    
+    try {
+        const result = await handleApiCall(() => 
+            fetch('/api/customers', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(data)
+            })
+        );
+        
+        if (result && result.success) {
+            showAlert('تم إضافة العميل بنجاح!');
+            closeModal('newCustomerModal');
+            document.getElementById('customerForm').reset();
+            
+            // إشعار التبويبات الأخرى بالتحديث
+            if (typeof notifyMembershipUpdate === 'function') {
+                notifyMembershipUpdate();
+            }
+            
+            setTimeout(() => {
+                window.location.reload();
+            }, 1000);
+        } else if (result) {
+            showAlert(result.message, 'error');
+        }
+    } catch (error) {
+        console.error('Error adding customer:', error);
+        showAlert('حدث خطأ في إضافة العميل', 'error');
+    }
+}
+
+// تعديل عميل - معدل
+document.getElementById('editCustomerForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    
+    const customerId = document.getElementById('edit_customer_id').value;
+    const name = document.getElementById('edit_name').value;
+    const phone = document.getElementById('edit_phone').value;
+    const college = document.getElementById('edit_college').value;
+    const email = document.getElementById('edit_email').value;
+    
+    if (!name) {
+        showAlert('الاسم الكامل مطلوب', 'error');
+        return;
+    }
+    
+    const data = {
+        name: name,
+        phone: phone || '',
+        college: college || '',
+        email: email || ''
+    };
+    
+    try {
+        const result = await handleApiCall(() => 
+            fetch(`/api/customers/${customerId}`, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(data)
+            })
+        );
+        
+        if (result && result.success) {
+            showAlert('تم تحديث بيانات العميل بنجاح!');
+            closeModal('editCustomerModal');
+            
+            // إشعار التبويبات الأخرى بالتحديث
+            if (typeof notifyMembershipUpdate === 'function') {
+                notifyMembershipUpdate();
+            }
+            
+            setTimeout(() => {
+                window.location.reload();
+            }, 1000);
+        } else if (result) {
+            showAlert(result.message, 'error');
+        }
+    } catch (error) {
+        console.error('Error updating customer:', error);
+        showAlert('حدث خطأ في تحديث بيانات العميل', 'error');
+    }
+});
+
+// فتح مودال التعديل
+function editCustomer(id, code, name, phone, college, email) {
+    document.getElementById('edit_customer_id').value = id;
+    document.getElementById('edit_code').value = code;
+    document.getElementById('edit_name').value = name;
+    document.getElementById('edit_phone').value = phone || '';
+    document.getElementById('edit_college').value = college || '';
+    document.getElementById('edit_email').value = email || '';
+    openModal('editCustomerModal');
+}
+
+// حذف عميل
+async function deleteCustomer(customerId, customerName) {
+    if (!confirm(`هل أنت متأكد من حذف العميل "${customerName}"؟`)) return;
+    
+    const result = await handleApiCall(() => 
+        fetch(`/api/customers/${customerId}`, {
+            method: 'DELETE'
+        })
+    );
+    
+    if (result && result.success) {
+        showAlert('تم حذف العميل بنجاح!');
+        setTimeout(() => {
+            window.location.reload();
+        }, 1000);
+    } else if (result) {
+        showAlert(result.message, 'error');
+    }
+}
+
+// شراء باقة للعميل - معدل
+async function purchaseMembership(customerId, customerName) {
+    try {
+        // تحميل الباقات المتاحة
+        const response = await fetch('/api/membership-plans');
+        if (!response.ok) throw new Error('Failed to load plans');
+        const plans = await response.json();
+        
+        if (plans.length === 0) {
+            showAlert('لا توجد باقات متاحة للشراء', 'error');
+            return;
+        }
+        
+        // إنشاء نافذة منبثقة بدلاً من prompt
+        let plansHtml = `
+            <div style="margin-bottom: 1rem;">
+                <h3 style="color: #667eea; margin-bottom: 0.5rem;">🎫 شراء باقة للعميل: ${customerName}</h3>
+                <p style="color: #6c757d; margin-bottom: 1rem;">اختر الباقة المناسبة من الخيارات التالية:</p>
+            </div>
+        `;
+        
+        plans.forEach(plan => {
+            const pricePerHour = (plan.price / plan.total_hours).toFixed(2);
+            const durationText = plan.duration_days >= 30 ? 
+                `${Math.round(plan.duration_days / 30)} شهر` : 
+                `${plan.duration_days} يوم`;
+                
+            plansHtml += `
+                <div class="plan-option" data-plan-id="${plan.id}"
+                     onclick="selectPlan(${plan.id})">
+                    <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+                        <div style="flex: 2;">
+                            <h4 style="margin: 0; color: #667eea; font-size: 1.1rem;">${plan.name}</h4>
+                            <div class="plan-features">
+                                <div class="plan-feature">
+                                    <span>⏰</span>
+                                    <span><strong>${plan.total_hours} ساعة</strong></span>
+                                </div>
+                                <div class="plan-feature">
+                                    <span>📅</span>
+                                    <span>${durationText}</span>
+                                </div>
+                                <div class="plan-feature">
+                                    <span>💰</span>
+                                    <span>${pricePerHour} ج.م/ساعة</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div style="text-align: left; flex: 1;">
+                            <div style="font-size: 1.5rem; font-weight: bold; color: #28a745; margin-bottom: 0.25rem;">
+                                ${Math.ceil(plan.price)} ج.م
+                            </div>
+                            <small style="color: #6c757d;">السعر الإجمالي</small>
+                        </div>
+                    </div>
+                </div>
+            `;
+        });
+        
+        // إنشاء مودال مؤقت
+        const modalHtml = `
+            <div id="membershipModal" class="modal" style="display: block; z-index: 2001;">
+                <div class="modal-content" style="max-width: 550px;">
+                    <div class="modal-header">
+                        <h2>🎫 شراء باقة</h2>
+                        <button class="modal-close" onclick="closeMembershipModal()">×</button>
+                    </div>
+                    <div class="modal-body">
+                        ${plansHtml}
+                    </div>
+                    <div class="modal-footer">
+                        <button class="btn btn-danger" onclick="closeMembershipModal()">إلغاء الشراء</button>
+                    </div>
+                </div>
+            </div>
+        `;
+        
+        // إضافة المودال للصفحة
+        const modalContainer = document.createElement('div');
+        modalContainer.innerHTML = modalHtml;
+        document.body.appendChild(modalContainer);
+        
+        // تخزين البيانات للاستخدام لاحقاً
+        window.currentPurchaseData = {
+            customerId: customerId,
+            customerName: customerName,
+            plans: plans
+        };
+        
+    } catch (error) {
+        console.error('Error purchasing membership:', error);
+        showAlert('حدث خطأ في تحميل الباقات', 'error');
+    }
+}
+
+// اختيار الباقة
+async function selectPlan(planId) {
+    const { customerId, customerName, plans } = window.currentPurchaseData;
+    const selectedPlan = plans.find(p => p.id === planId);
+    
+    if (!selectedPlan) {
+        showAlert('الباقة المحددة غير موجودة', 'error');
+        return;
+    }
+    
+    // إضافة تأثير التحديد
+    document.querySelectorAll('.plan-option').forEach(option => {
+        option.classList.remove('selected');
+    });
+    document.querySelector(`[data-plan-id="${planId}"]`).classList.add('selected');
+    
+    const pricePerHour = (selectedPlan.price / selectedPlan.total_hours).toFixed(2);
+    const durationText = selectedPlan.duration_days >= 30 ? 
+        `${Math.round(selectedPlan.duration_days / 30)} شهر` : 
+        `${selectedPlan.duration_days} يوم`;
+    
+    if (!confirm(`هل تريد تأكيد شراء الباقة التالية للعميل ${customerName}؟
+
+📦 الباقة: ${selectedPlan.name}
+⏰ الساعات: ${selectedPlan.total_hours} ساعة
+📅 المدة: ${durationText}
+💰 السعر: ${Math.ceil(selectedPlan.price)} ج.م (${pricePerHour} ج.م/ساعة)
+
+سيتم خصم المبلغ من رصيد العميل وتفعيل الباقة فوراً.`)) {
+        return;
+    }
+    
+    try {
+        showAlert('جاري معالجة طلب الشراء...', 'warning');
+        
+        const result = await handleApiCall(() => 
+            fetch(`/api/customers/${customerId}/purchase-membership`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ plan_id: parseInt(planId) })
+            })
+        );
+        
+        if (result && result.success) {
+            showAlert(`✅ تم شراء الباقة "${selectedPlan.name}" للعميل ${customerName} بنجاح!`, 'success');
+            closeMembershipModal();
+            
+            // تحديث بيانات العملاء بعد شراء الباقة
+            onSessionUpdated();
+            
+            setTimeout(() => {
+                window.location.reload();
+            }, 1500);
+        } else if (result) {
+            showAlert(result.message, 'error');
+        }
+        
+    } catch (error) {
+        console.error('Error purchasing membership:', error);
+        showAlert('حدث خطأ في شراء الباقة', 'error');
+    }
+}
+
+// إغلاق مودال الباقات
+function closeMembershipModal() {
+    const modal = document.getElementById('membershipModal');
+    if (modal) {
+        modal.remove();
+    }
+    // تنظيف البيانات المؤقتة
+    delete window.currentPurchaseData;
+}
+
+// عرض معلومات الباقة النشطة - معدل
+async function showMembershipInfo(customerId, customerName) {
+    try {
+        console.log(`🔍 Loading membership info for customer ${customerId}: ${customerName}`);
+        
+        const response = await fetch(`/api/customers/${customerId}/active-membership`);
+        console.log(`📊 Response status: ${response.status}`);
+        
+        const result = await response.json();
+        console.log(`📋 Response data:`, result);
+        
+        if (response.status === 404) {
+            // لا توجد باقة نشطة
+            showAlert(`العميل ${customerName} ليس لديه باقة نشطة`, 'info');
+            return;
+        }
+        
+        if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+        }
+        
+        if (result.success && result.membership) {
+            const membership = result.membership;
+            const daysRemaining = membership.days_remaining > 0 ? membership.days_remaining : 0;
+            
+            let message = `معلومات باقة ${customerName}:\n\n`;
+            message += `📦 الباقة: ${membership.plan_name}\n`;
+            message += `⏰ الساعات: ${Math.ceil(membership.remaining_hours)} من ${Math.ceil(membership.total_hours)} ساعة متبقية\n`;
+            message += `📅 تنتهي في: ${membership.expires_at}\n`;
+            
+            if (daysRemaining > 0) {
+                message += `⏳ الأيام المتبقية: ${daysRemaining} يوم`;
+            } else {
+                message += `⚠️ الباقة منتهية الصلاحية`;
+            }
+
+            alert(message);
+        } else {
+            showAlert(result.message || `العميل ${customerName} ليس لديه باقة نشطة`, 'info');
+        }
+        
+    } catch (error) {
+        console.error('❌ Error loading membership info:', error);
+        
+        if (error.message.includes('404')) {
+            showAlert(`العميل ${customerName} ليس لديه باقة نشطة`, 'info');
+        } else {
+            showAlert('حدث خطأ في تحميل معلومات الباقة. تأكد من اتصال الإنترنت.', 'error');
+        }
+    }
+}
+
+// البحث عن العملاء
+function searchCustomers() {
+    const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+    const table = document.getElementById('customersTable');
+    const rows = table.getElementsByTagName('tbody')[0].getElementsByTagName('tr');
+    
+    let visibleCount = 0;
+    
+    for (let row of rows) {
+        const cells = row.getElementsByTagName('td');
+        let found = false;
+        
+        for (let i = 0; i < Math.min(3, cells.length); i++) {
+            if (cells[i].textContent.toLowerCase().includes(searchTerm)) {
+                found = true;
+                break;
+            }
+        }
+        
+        if (found) {
+            row.style.display = '';
+            visibleCount++;
+        } else {
+            row.style.display = 'none';
+        }
+    }
+    
+    const noResultsMsg = document.getElementById('noResultsMessage');
+    if (visibleCount === 0 && searchTerm) {
+        if (!noResultsMsg) {
+            const msg = document.createElement('tr');
+            msg.id = 'noResultsMessage';
+            msg.innerHTML = `<td colspan="10" style="text-align: center; color: #6c757d; padding: 2rem;">لا توجد نتائج للبحث "${searchTerm}"</td>`;
+            table.getElementsByTagName('tbody')[0].appendChild(msg);
+        }
+    } else if (noResultsMsg) {
+        noResultsMsg.remove();
+    }
+}
+
+// مسح البحث
+function clearSearch() {
+    document.getElementById('searchInput').value = '';
+    const rows = document.getElementById('customersTable').getElementsByTagName('tbody')[0].getElementsByTagName('tr');
+    
+    for (let row of rows) {
+        row.style.display = '';
+    }
+}
+
+// البحث أثناء الكتابة
+document.getElementById('searchInput').addEventListener('input', searchCustomers);
+</script>
+{% endblock %}

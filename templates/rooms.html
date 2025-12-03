@@ -1,0 +1,431 @@
+{% extends "base.html" %}
+
+{% block title %}إدارة الغرف - GlowUp Academy{% endblock %}
+
+{% block content %}
+<div class="rooms">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+        <h1>🏢 إدارة الغرف</h1>
+        <button class="btn" onclick="openModal('newRoomModal')">➕ غرفة جديدة</button>
+    </div>
+
+    <!-- شبكة الغرف -->
+    <div class="stats-grid">
+        {% for room in rooms %}
+        <div class="card">
+            <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 1rem;">
+                <h3>{{ room.name }}</h3>
+                <span style="padding: 0.25rem 0.75rem; border-radius: 15px; font-size: 0.8rem; 
+                            background: {% if room.is_active %}#28a745{% else %}#dc3545{% endif %}; 
+                            color: white;">
+                    {{ 'نشطة' if room.is_active else 'غير نشطة' }}
+                </span>
+            </div>
+            
+            <div style="color: #6c757d; margin-bottom: 1rem;">
+                <div>📝 النوع: {{ room.room_type }}</div>
+                <div>💰 طريقة الحساب: {{ get_billing_type_text(room.billing_type) }}</div>
+                {% if room.hourly_rate > 0 %}
+                <div>⏰ سعر الساعة: {{ room.hourly_rate }} ج.م</div>
+                {% endif %}
+                {% if room.fixed_price > 0 %}
+                <div>💵 السعر الثابت: {{ room.fixed_price }} ج.م</div>
+                {% endif %}
+                {% if room.per_person_rate > 0 %}
+                <div>👥 سعر الفرد: {{ room.per_person_rate }} ج.م</div>
+                {% endif %}
+                <div>🪑 عدد الترابيزات: {{ room.max_tables }}</div>
+            </div>
+            
+            <div style="display: flex; gap: 0.5rem; margin-top: 1rem; flex-wrap: wrap;">
+                <button class="btn" onclick="editRoom({{ room.id }}, '{{ room.name }}', '{{ room.room_type }}', '{{ room.billing_type }}', {{ room.hourly_rate }}, {{ room.fixed_price }}, {{ room.per_person_rate }}, {{ room.max_tables }}, {{ 'true' if room.is_active else 'false' }})">✏️ تعديل</button>
+                {% set room_sessions = sessions|selectattr('room_id', 'equalto', room.id)|selectattr('status', 'equalto', 'active')|list %}
+                <button class="btn {{ 'btn-danger' if room.is_active else 'btn-success' }}" 
+                        onclick="toggleRoom({{ room.id }}, {{ 'true' if room.is_active else 'false' }}, {{ room_sessions|length }})">
+                    {{ 'تعطيل' if room.is_active else 'تفعيل' }}
+                </button>
+                <button class="btn btn-danger" onclick="deleteRoom({{ room.id }}, '{{ room.name }}', {{ room_sessions|length }})">🗑️ حذف</button>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- جدول تفصيلي -->
+    <div class="card">
+        <h2>تفاصيل الغرف</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>اسم الغرفة</th>
+                    <th>النوع</th>
+                    <th>طريقة الحساب</th>
+                    <th>سعر الساعة</th>
+                    <th>السعر الثابت</th>
+                    <th>سعر الفرد</th>
+                    <th>عدد الترابيزات</th>
+                    <th>الحالة</th>
+                    <th>الجلسات النشطة</th>
+                    <th>الإجراءات</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for room in rooms %}
+                <tr>
+                    <td><strong>{{ room.name }}</strong></td>
+                    <td>{{ room.room_type }}</td>
+                    <td>
+                        <span style="padding: 0.25rem 0.5rem; border-radius: 15px; font-size: 0.8rem; 
+                                    background: #667eea; color: white;">
+                            {{ get_billing_type_text(room.billing_type) }}
+                        </span>
+                    </td>
+                    <td>{{ room.hourly_rate if room.hourly_rate > 0 else '-' }} ج.م</td>
+                    <td>{{ room.fixed_price if room.fixed_price > 0 else '-' }} ج.م</td>
+                    <td>{{ room.per_person_rate if room.per_person_rate > 0 else '-' }} ج.م</td>
+                    <td>{{ room.max_tables }}</td>
+                    <td>
+                        <span style="padding: 0.25rem 0.5rem; border-radius: 15px; font-size: 0.8rem; 
+                                    background: {% if room.is_active %}#28a745{% else %}#dc3545{% endif %}; 
+                                    color: white;">
+                            {{ 'نشطة' if room.is_active else 'غير نشطة' }}
+                        </span>
+                    </td>
+                    <td>
+                        {% set room_sessions = sessions|selectattr('room_id', 'equalto', room.id)|selectattr('status', 'equalto', 'active')|list %}
+                        <strong>{{ room_sessions|length }}</strong>
+                    </td>
+                    <td>
+                        <div style="display: flex; gap: 0.25rem; flex-wrap: wrap;">
+                            <button class="btn" style="padding: 0.25rem 0.5rem; font-size: 0.8rem;" 
+                                    onclick="editRoom({{ room.id }}, '{{ room.name }}', '{{ room.room_type }}', '{{ room.billing_type }}', {{ room.hourly_rate }}, {{ room.fixed_price }}, {{ room.per_person_rate }}, {{ room.max_tables }}, {{ 'true' if room.is_active else 'false' }})">
+                                تعديل
+                            </button>
+                            <button class="btn {{ 'btn-danger' if room.is_active else 'btn-success' }}" 
+                                    style="padding: 0.25rem 0.5rem; font-size: 0.8rem;"
+                                    onclick="toggleRoom({{ room.id }}, {{ 'true' if room.is_active else 'false' }}, {{ room_sessions|length }})">
+                                {{ 'تعطيل' if room.is_active else 'تفعيل' }}
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        
+        {% if not rooms %}
+        <p style="text-align: center; color: #6c757d; padding: 3rem;">
+            لا توجد غرف مسجلة بعد. 
+            <a href="javascript:void(0)" onclick="openModal('newRoomModal')" style="color: #667eea;">اضغط هنا لإضافة غرفة جديدة</a>
+        </p>
+        {% endif %}
+    </div>
+</div>
+
+<!-- مودال إضافة غرفة جديدة - معدل -->
+<div id="newRoomModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2>🏢 إضافة غرفة جديدة</h2>
+        </div>
+        <div class="modal-body">
+            <form id="roomForm" class="modal-form">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="room_name">اسم الغرفة *</label>
+                        <input type="text" id="room_name" name="name" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="room_type">نوع الغرفة *</label>
+                        <select id="room_type" name="room_type" required>
+                            <option value="workspace">WorkSpace</option>
+                            <option value="study_space">Study Space</option>
+                            <option value="vip">VIP Room</option>
+                            <option value="lecture">Lecture Room</option>
+                            <option value="cafe">Café</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="billing_type">طريقة الحساب *</label>
+                        <select id="billing_type" name="billing_type" required onchange="togglePriceFields()">
+                            <option value="hourly">بالساعة</option>
+                            <option value="fixed">سعر ثابت</option>
+                            <option value="per_person">بالفرد</option>
+                            <option value="drinks_only">مشروبات فقط</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="max_tables">عدد الترابيزات *</label>
+                        <input type="number" id="max_tables" name="max_tables" min="1" max="50" value="1" required>
+                    </div>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group" id="hourly_rate_field">
+                        <label for="hourly_rate">سعر الساعة (ج.م) *</label>
+                        <input type="number" id="hourly_rate" name="hourly_rate" step="0.01" min="0" value="0" required>
+                    </div>
+                    <div class="form-group" id="fixed_price_field" style="display: none;">
+                        <label for="fixed_price">السعر الثابت (ج.م) *</label>
+                        <input type="number" id="fixed_price" name="fixed_price" step="0.01" min="0" value="0" required>
+                    </div>
+                </div>
+                
+                <div class="form-group" id="per_person_rate_field" style="display: none;">
+                    <label for="per_person_rate">سعر الفرد (ج.م) *</label>
+                    <input type="number" id="per_person_rate" name="per_person_rate" step="0.01" min="0" value="0" required>
+                </div>
+            </form>
+        </div>
+        <div class="modal-footer">
+            <button type="submit" form="roomForm" class="btn">💾 حفظ الغرفة</button>
+            <button type="button" class="btn btn-danger" onclick="closeModal('newRoomModal')">إلغاء</button>
+        </div>
+    </div>
+</div>
+
+<!-- مودال تعديل غرفة - معدل -->
+<div id="editRoomModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2>✏️ تعديل الغرفة</h2>
+        </div>
+        <div class="modal-body">
+            <form id="editRoomForm" class="modal-form">
+                <input type="hidden" id="edit_room_id" name="room_id">
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="edit_room_name">اسم الغرفة *</label>
+                        <input type="text" id="edit_room_name" name="name" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="edit_room_type">نوع الغرفة *</label>
+                        <select id="edit_room_type" name="room_type" required>
+                            <option value="workspace">WorkSpace</option>
+                            <option value="study_space">Study Space</option>
+                            <option value="vip">VIP Room</option>
+                            <option value="lecture">Lecture Room</option>
+                            <option value="cafe">Café</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="edit_billing_type">طريقة الحساب *</label>
+                        <select id="edit_billing_type" name="billing_type" required onchange="toggleEditPriceFields()">
+                            <option value="hourly">بالساعة</option>
+                            <option value="fixed">سعر ثابت</option>
+                            <option value="per_person">بالفرد</option>
+                            <option value="drinks_only">مشروبات فقط</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="edit_max_tables">عدد الترابيزات *</label>
+                        <input type="number" id="edit_max_tables" name="max_tables" min="1" max="50" value="1" required>
+                    </div>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group" id="edit_hourly_rate_field">
+                        <label for="edit_hourly_rate">سعر الساعة (ج.م)</label>
+                        <input type="number" id="edit_hourly_rate" name="hourly_rate" step="0.01" min="0">
+                    </div>
+                    <div class="form-group" id="edit_fixed_price_field" style="display: none;">
+                        <label for="edit_fixed_price">السعر الثابت (ج.م)</label>
+                        <input type="number" id="edit_fixed_price" name="fixed_price" step="0.01" min="0">
+                    </div>
+                </div>
+                
+                <div class="form-group" id="edit_per_person_rate_field" style="display: none;">
+                    <label for="edit_per_person_rate">سعر الفرد (ج.م)</label>
+                    <input type="number" id="edit_per_person_rate" name="per_person_rate" step="0.01" min="0">
+                </div>
+                
+                <div class="form-group">
+                    <label style="display: flex; align-items: center; gap: 0.5rem;">
+                        <input type="checkbox" id="edit_is_active" name="is_active" value="true">
+                        الغرفة نشطة
+                    </label>
+                </div>
+            </form>
+        </div>
+        <div class="modal-footer">
+            <button type="submit" form="editRoomForm" class="btn">💾 حفظ التعديلات</button>
+            <button type="button" class="btn btn-danger" onclick="closeModal('editRoomModal')">إلغاء</button>
+        </div>
+    </div>
+</div>
+
+<script>
+// إظهار/إخفاء حقول الأسعار
+function togglePriceFields() {
+    const billingType = document.getElementById('billing_type').value;
+    
+    document.getElementById('hourly_rate_field').style.display = billingType === 'hourly' ? 'block' : 'none';
+    document.getElementById('fixed_price_field').style.display = billingType === 'fixed' ? 'block' : 'none';
+    document.getElementById('per_person_rate_field').style.display = billingType === 'per_person' ? 'block' : 'none';
+    
+    document.getElementById('hourly_rate').required = billingType === 'hourly';
+    document.getElementById('fixed_price').required = billingType === 'fixed';
+    document.getElementById('per_person_rate').required = billingType === 'per_person';
+}
+
+function toggleEditPriceFields() {
+    const billingType = document.getElementById('edit_billing_type').value;
+    
+    document.getElementById('edit_hourly_rate_field').style.display = billingType === 'hourly' ? 'block' : 'none';
+    document.getElementById('edit_fixed_price_field').style.display = billingType === 'fixed' ? 'block' : 'none';
+    document.getElementById('edit_per_person_rate_field').style.display = billingType === 'per_person' ? 'block' : 'none';
+}
+
+// إضافة غرفة جديدة
+document.getElementById('roomForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    
+    const formData = new FormData(this);
+    const data = Object.fromEntries(formData);
+    
+    data.hourly_rate = parseFloat(data.hourly_rate) || 0;
+    data.fixed_price = parseFloat(data.fixed_price) || 0;
+    data.per_person_rate = parseFloat(data.per_person_rate) || 0;
+    data.max_tables = parseInt(data.max_tables) || 1;
+    
+    const result = await handleApiCall(() => 
+        fetch('/api/rooms', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(data)
+        })
+    );
+    
+    if (result && result.success) {
+        showAlert('تم إضافة الغرفة بنجاح!');
+        closeModal('newRoomModal');
+        this.reset();
+        togglePriceFields();
+        setTimeout(() => {
+            window.location.reload();
+        }, 1000);
+    } else if (result) {
+        showAlert(result.message, 'error');
+    }
+});
+
+// تعديل غرفة
+document.getElementById('editRoomForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    
+    const roomId = document.getElementById('edit_room_id').value;
+    const formData = new FormData(this);
+    const data = Object.fromEntries(formData);
+    
+    data.hourly_rate = parseFloat(data.hourly_rate) || 0;
+    data.fixed_price = parseFloat(data.fixed_price) || 0;
+    data.per_person_rate = parseFloat(data.per_person_rate) || 0;
+    data.max_tables = parseInt(data.max_tables) || 1;
+    data.is_active = document.getElementById('edit_is_active').checked;
+    
+    const result = await handleApiCall(() => 
+        fetch(`/api/rooms/${roomId}`, {
+            method: 'PUT',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(data)
+        })
+    );
+    
+    if (result && result.success) {
+        showAlert('تم تحديث بيانات الغرفة بنجاح!');
+        closeModal('editRoomModal');
+        setTimeout(() => {
+            window.location.reload();
+        }, 1000);
+    } else if (result) {
+        showAlert(result.message, 'error');
+    }
+});
+
+// فتح مودال التعديل
+function editRoom(id, name, roomType, billingType, hourlyRate, fixedPrice, perPersonRate, maxTables, isActive) {
+    document.getElementById('edit_room_id').value = id;
+    document.getElementById('edit_room_name').value = name;
+    document.getElementById('edit_room_type').value = roomType;
+    document.getElementById('edit_billing_type').value = billingType;
+    document.getElementById('edit_hourly_rate').value = hourlyRate;
+    document.getElementById('edit_fixed_price').value = fixedPrice;
+    document.getElementById('edit_per_person_rate').value = perPersonRate;
+    document.getElementById('edit_max_tables').value = maxTables;
+    document.getElementById('edit_is_active').checked = isActive === 'true';
+    
+    toggleEditPriceFields();
+    openModal('editRoomModal');
+}
+
+// تفعيل/تعطيل الغرفة
+async function toggleRoom(roomId, isActive, activeSessions) {
+    const action = isActive ? 'تعطيل' : 'تفعيل';
+    
+    if (isActive && activeSessions > 0) {
+        showAlert('لا يمكن تعطيل غرفة بها جلسات نشطة', 'error');
+        return;
+    }
+    
+    if (!confirm(`هل أنت متأكد من ${action} هذه الغرفة؟`)) return;
+    
+    const result = await handleApiCall(() => 
+        fetch(`/api/rooms/${roomId}/toggle`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            }
+        })
+    );
+    
+    if (result && result.success) {
+        showAlert(`تم ${action} الغرفة بنجاح!`);
+        setTimeout(() => {
+            window.location.reload();
+        }, 1000);
+    } else if (result) {
+        showAlert(result.message, 'error');
+    }
+}
+
+// حذف غرفة
+async function deleteRoom(roomId, roomName, activeSessions) {
+    if (activeSessions > 0) {
+        showAlert('لا يمكن حذف غرفة بها جلسات نشطة', 'error');
+        return;
+    }
+    
+    if (!confirm(`هل أنت متأكد من حذف الغرفة "${roomName}"؟`)) return;
+    
+    const result = await handleApiCall(() => 
+        fetch(`/api/rooms/${roomId}`, {
+            method: 'DELETE'
+        })
+    );
+    
+    if (result && result.success) {
+        showAlert('تم حذف الغرفة بنجاح!');
+        setTimeout(() => {
+            window.location.reload();
+        }, 1000);
+    } else if (result) {
+        showAlert(result.message, 'error');
+    }
+}
+
+// تهيئة أولية
+document.addEventListener('DOMContentLoaded', function() {
+    togglePriceFields();
+});
+</script>
+{% endblock %}

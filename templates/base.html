@@ -1,0 +1,1446 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="ar">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}GlowUp Academy{% endblock %}</title>
+    <style>
+        * { 
+            margin: 0; 
+            padding: 0; 
+            box-sizing: border-box; 
+        }
+        
+        body { 
+            font-family: 'Segoe UI', Tahoma, 'Arial Arabic', sans-serif; 
+            background: #f8f9fa; 
+            color: #333; 
+            line-height: 1.6; 
+            min-height: 100vh; 
+            display: flex; 
+            flex-direction: column; 
+        }
+        
+        /* Navbar محسّن */
+        .navbar { 
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); 
+            color: white; 
+            padding: 1rem 0; 
+            box-shadow: 0 2px 15px rgba(0,0,0,0.1);
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+        
+        .navbar-content { 
+            max-width: 1400px; 
+            margin: 0 auto; 
+            padding: 0 2rem;
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+        }
+        
+        .logo { 
+            font-size: 1.5rem; 
+            font-weight: bold; 
+            display: flex; 
+            align-items: center; 
+            gap: 0.5rem; 
+        }
+        
+        .nav-links { 
+            display: flex; 
+            gap: 0.5rem; 
+            align-items: center; 
+            flex-wrap: wrap;
+        }
+        
+        .nav-links a { 
+            color: white; 
+            text-decoration: none; 
+            padding: 0.75rem 1rem; 
+            border-radius: 8px; 
+            transition: all 0.3s ease; 
+            display: flex; 
+            align-items: center; 
+            gap: 0.5rem; 
+            font-size: 0.9rem;
+            border: 1px solid transparent;
+        }
+        
+        .nav-links a:hover { 
+            background: rgba(255,255,255,0.15); 
+            transform: translateY(-2px);
+            border-color: rgba(255,255,255,0.3);
+        }
+        
+        .nav-links a.active { 
+            background: rgba(255,255,255,0.2); 
+            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+        }
+        
+        .user-section { 
+            display: flex; 
+            align-items: center; 
+            gap: 1rem; 
+        }
+        
+        .user-info { 
+            display: flex; 
+            align-items: center; 
+            gap: 0.5rem; 
+            color: white; 
+            background: rgba(255,255,255,0.1);
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+        
+        .logout-btn { 
+            background: rgba(255,255,255,0.2); 
+            color: white; 
+            border: 1px solid rgba(255,255,255,0.3); 
+            padding: 0.5rem 1rem; 
+            border-radius: 8px; 
+            cursor: pointer; 
+            transition: all 0.3s ease; 
+            text-decoration: none; 
+            display: flex; 
+            align-items: center; 
+            gap: 0.5rem; 
+            font-size: 0.9rem;
+        }
+        
+        .logout-btn:hover { 
+            background: rgba(255,255,255,0.3); 
+            transform: translateY(-1px);
+        }
+        
+        /* Main Container محسّن */
+        .container { 
+            max-width: 1400px; 
+            margin: 2rem auto; 
+            padding: 0 1.5rem; 
+            flex: 1; 
+            width: 100%;
+        }
+        
+        /* Footer محسّن */
+        .footer { 
+            background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%); 
+            color: white; 
+            padding: 2rem 0; 
+            margin-top: auto; 
+        }
+        
+        .footer-content { 
+            max-width: 1400px; 
+            margin: 0 auto; 
+            padding: 0 1.5rem; 
+            text-align: center; 
+        }
+        
+        .developer-info { 
+            margin-bottom: 1.5rem; 
+        }
+        
+        .developer-name { 
+            font-size: 1.3rem; 
+            font-weight: bold; 
+            margin-bottom: 0.5rem; 
+            color: #3498db; 
+        }
+        
+        .developer-email { 
+            font-size: 1rem; 
+            color: #bdc3c7; 
+        }
+        
+        .copyright { 
+            border-top: 1px solid rgba(255,255,255,0.1); 
+            padding-top: 1.5rem; 
+            color: #95a5a6; 
+            font-size: 0.9rem; 
+        }
+        
+        /* Cards محسّنة */
+        .card { 
+            background: white; 
+            border-radius: 12px; 
+            padding: 1.75rem; 
+            margin-bottom: 1.5rem; 
+            box-shadow: 0 4px 15px rgba(0,0,0,0.08); 
+            border: 1px solid #e9ecef;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        
+        .card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.12);
+        }
+        
+        /* Buttons محسّنة */
+        .btn { 
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); 
+            color: white; 
+            border: none; 
+            padding: 0.85rem 1.75rem; 
+            border-radius: 8px; 
+            cursor: pointer; 
+            font-size: 0.95rem; 
+            transition: all 0.3s ease; 
+            display: inline-flex; 
+            align-items: center; 
+            gap: 0.5rem; 
+            text-decoration: none; 
+            font-weight: 500;
+            box-shadow: 0 2px 8px rgba(102, 126, 234, 0.3);
+        }
+        
+        .btn:hover { 
+            background: linear-gradient(135deg, #5a6fd8 0%, #6a4190 100%); 
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+        
+        .btn:active {
+            transform: translateY(0);
+        }
+        
+        .btn-success { 
+            background: linear-gradient(135deg, #28a745 0%, #20c997 100%); 
+        }
+        
+        .btn-success:hover { 
+            background: linear-gradient(135deg, #218838 0%, #1ea085 100%); 
+        }
+        
+        .btn-danger { 
+            background: linear-gradient(135deg, #dc3545 0%, #e83e8c 100%); 
+        }
+        
+        .btn-danger:hover { 
+            background: linear-gradient(135deg, #c82333 0%, #d91a7a 100%); 
+        }
+        
+        .btn-warning { 
+            background: linear-gradient(135deg, #ffc107 0%, #ffd54f 100%); 
+            color: #212529; 
+        }
+        
+        .btn-warning:hover { 
+            background: linear-gradient(135deg, #e0a800 0%, #ffca28 100%); 
+        }
+        
+        .btn-secondary {
+            background: linear-gradient(135deg, #6c757d 0%, #868e96 100%);
+        }
+        
+        .btn-secondary:hover {
+            background: linear-gradient(135deg, #5a6268 0%, #727b84 100%);
+        }
+        
+        .btn-sm {
+            padding: 0.5rem 1rem;
+            font-size: 0.85rem;
+        }
+        
+        /* Stats Grid محسّن */
+        .stats-grid { 
+            display: grid; 
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); 
+            gap: 1.5rem; 
+            margin-bottom: 2rem; 
+        }
+        
+        .stat-card { 
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 2rem; 
+            border-radius: 12px; 
+            text-align: center; 
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1); 
+            color: white;
+            transition: transform 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(45deg, transparent, rgba(255,255,255,0.1), transparent);
+            transform: translateX(-100%);
+            transition: transform 0.6s;
+        }
+        
+        .stat-card:hover::before {
+            transform: translateX(100%);
+        }
+        
+        .stat-card:hover {
+            transform: translateY(-5px);
+        }
+        
+        .stat-number { 
+            font-size: 2.5rem; 
+            font-weight: bold; 
+            margin-bottom: 0.5rem; 
+            text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+        }
+        
+        .stat-label { 
+            color: rgba(255,255,255,0.9); 
+            font-size: 1rem; 
+            font-weight: 500;
+        }
+        
+        /* Tables محسّنة */
+        table { 
+            width: 100%; 
+            border-collapse: collapse; 
+            margin-top: 1rem; 
+            background: white;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+        
+        th, td { 
+            padding: 1rem; 
+            text-align: right; 
+            border-bottom: 1px solid #e9ecef; 
+        }
+        
+        th { 
+            background: #f8f9fa; 
+            font-weight: 600; 
+            color: #495057;
+            border-bottom: 2px solid #667eea;
+        }
+        
+        tr:hover {
+            background: #f8f9fa;
+        }
+        
+        /* Forms محسّنة */
+        .form-group { 
+            margin-bottom: 1.25rem; 
+        }
+        
+        label { 
+            display: block; 
+            margin-bottom: 0.5rem; 
+            font-weight: 600; 
+            color: #495057;
+        }
+        
+        input, select, textarea { 
+            width: 100%; 
+            padding: 0.85rem; 
+            border: 2px solid #e9ecef; 
+            border-radius: 8px; 
+            font-size: 1rem; 
+            transition: all 0.3s ease;
+            font-family: 'Segoe UI', Tahoma, 'Arial Arabic', sans-serif;
+        }
+        
+        input:focus, select:focus, textarea:focus { 
+            outline: none; 
+            border-color: #667eea; 
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+        
+        /* Modals محسّنة - تم التكبير */
+        .modal { 
+            display: none; 
+            position: fixed; 
+            z-index: 2000; 
+            left: 0; 
+            top: 0; 
+            width: 100%; 
+            height: 100%; 
+            background: rgba(0,0,0,0.6); 
+            backdrop-filter: blur(8px);
+            animation: fadeIn 0.3s ease;
+        }
+        
+        .modal-content {
+            background: white;
+            margin: 2% auto;
+            padding: 0;
+            border-radius: 16px;
+            width: 95%;
+            max-width: 600px;
+            max-height: 90vh;
+            overflow: hidden;
+            box-shadow: 0 25px 50px rgba(0,0,0,0.25);
+            animation: slideUp 0.4s ease;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1.5rem 2rem;
+            border-bottom: 2px solid #f8f9fa;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 16px 16px 0 0;
+        }
+
+        .modal-header h2 {
+            font-size: 1.5rem;
+            margin: 0;
+            color: white;
+        }
+
+        .modal-close {
+            background: rgba(255,255,255,0.2);
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: white;
+            padding: 0.5rem;
+            border-radius: 50%;
+            transition: all 0.3s ease;
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-close:hover {
+            background: rgba(255,255,255,0.3);
+            transform: rotate(90deg);
+        }
+
+        .modal-body {
+            padding: 2rem;
+            overflow-y: auto;
+            flex: 1;
+            max-height: calc(90vh - 120px);
+        }
+
+        .modal-footer {
+            padding: 1.5rem 2rem;
+            border-top: 2px solid #f8f9fa;
+            background: #f8f9fa;
+            border-radius: 0 0 16px 16px;
+            display: flex;
+            gap: 1rem;
+            justify-content: flex-end;
+        }
+
+        /* تحسينات للنماذج */
+        .modal-form {
+            display: flex;
+            flex-direction: column;
+            gap: 1.25rem;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+        }
+
+        /* Alerts محسّنة */
+        .alert { 
+            padding: 1rem 1.25rem; 
+            border-radius: 8px; 
+            margin-bottom: 1rem; 
+            border: 1px solid transparent;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            animation: slideIn 0.3s ease;
+            font-size: 1rem;
+        }
+        
+        .alert-success { 
+            background: #d4edda; 
+            color: #155724; 
+            border-color: #c3e6cb; 
+        }
+        
+        .alert-error { 
+            background: #f8d7da; 
+            color: #721c24; 
+            border-color: #f5c6cb; 
+        }
+        
+        .alert-warning { 
+            background: #fff3cd; 
+            color: #856404; 
+            border-color: #ffeaa7; 
+        }
+        
+        /* Grid System محسّن */
+        .grid-2 { 
+            display: grid; 
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); 
+            gap: 1.5rem; 
+        }
+        
+        .grid-3 { 
+            display: grid; 
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); 
+            gap: 1.5rem; 
+        }
+        
+        .grid-4 { 
+            display: grid; 
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); 
+            gap: 1.5rem; 
+        }
+        
+        /* Animations */
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        @keyframes slideUp {
+            from { 
+                opacity: 0;
+                transform: translateY(50px) scale(0.95);
+            }
+            to { 
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+        
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+        
+        /* Utility Classes */
+        .text-center { text-align: center; }
+        .text-right { text-align: right; }
+        .text-left { text-align: left; }
+        .flex { display: flex; }
+        .flex-col { flex-direction: column; }
+        .items-center { align-items: center; }
+        .justify-between { justify-content: space-between; }
+        .justify-center { justify-content: center; }
+        .gap-1 { gap: 0.5rem; }
+        .gap-2 { gap: 1rem; }
+        .gap-3 { gap: 1.5rem; }
+        .mb-1 { margin-bottom: 0.5rem; }
+        .mb-2 { margin-bottom: 1rem; }
+        .mb-3 { margin-bottom: 1.5rem; }
+        .mt-1 { margin-top: 0.5rem; }
+        .mt-2 { margin-top: 1rem; }
+        .mt-3 { margin-top: 1.5rem; }
+        .p-1 { padding: 0.5rem; }
+        .p-2 { padding: 1rem; }
+        .p-3 { padding: 1.5rem; }
+        .w-full { width: 100%; }
+        .h-full { height: 100%; }
+        
+        /* إخفاء شريط التمرير ولكن مع إمكانية التمرير */
+        .modal-body::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .modal-body::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 3px;
+        }
+
+        .modal-body::-webkit-scrollbar-thumb {
+            background: #c1c1c1;
+            border-radius: 3px;
+        }
+
+        .modal-body::-webkit-scrollbar-thumb:hover {
+            background: #a8a8a8;
+        }
+
+        /* CSS إضافي للبحث المنسدل */
+        .searchable-dropdown {
+            position: relative;
+        }
+
+        .dropdown-list {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background: white;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            max-height: 200px;
+            overflow-y: auto;
+            z-index: 1000;
+            display: none;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        .dropdown-item {
+            padding: 0.75rem 1rem;
+            cursor: pointer;
+            border-bottom: 1px solid #f0f0f0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: background 0.2s ease;
+        }
+
+        .dropdown-item:hover {
+            background: #f8f9fa;
+        }
+
+        .dropdown-item:last-child {
+            border-bottom: none;
+        }
+
+        .customer-info {
+            flex: 1;
+        }
+
+        .customer-name {
+            font-weight: bold;
+            display: block;
+            margin-bottom: 0.25rem;
+        }
+
+        .customer-details {
+            font-size: 0.8rem;
+            color: #666;
+            display: block;
+        }
+
+        .customer-points {
+            background: #667eea;
+            color: white;
+            padding: 0.2rem 0.5rem;
+            border-radius: 10px;
+            font-size: 0.7rem;
+        }
+
+        /* تحسينات للأزرار في الجداول */
+        .btn-group {
+            display: flex;
+            gap: 0.25rem;
+            flex-wrap: wrap;
+        }
+
+        .btn-group .btn {
+            flex: 1;
+            min-width: auto;
+        }
+
+        /* تحسينات للبطاقات */
+        .card-header {
+            padding: 1.25rem 1.5rem;
+            background: #f8f9fa;
+            border-bottom: 1px solid #e9ecef;
+            border-radius: 12px 12px 0 0;
+        }
+        
+        .card-body {
+            padding: 1.5rem;
+        }
+        
+        .card-footer {
+            padding: 1.25rem 1.5rem;
+            background: #f8f9fa;
+            border-top: 1px solid #e9ecef;
+            border-radius: 0 0 12px 12px;
+        }
+
+        /* تحسينات للوسوم */
+        .badge {
+            display: inline-block;
+            padding: 0.35em 0.65em;
+            font-size: 0.75em;
+            font-weight: 700;
+            line-height: 1;
+            text-align: center;
+            white-space: nowrap;
+            vertical-align: baseline;
+            border-radius: 0.375rem;
+        }
+        
+        .badge-primary {
+            background-color: #667eea;
+            color: white;
+        }
+        
+        .badge-secondary {
+            background-color: #6c757d;
+            color: white;
+        }
+        
+        .badge-success {
+            background-color: #28a745;
+            color: white;
+        }
+        
+        .badge-danger {
+            background-color: #dc3545;
+            color: white;
+        }
+        
+        .badge-warning {
+            background-color: #ffc107;
+            color: #212529;
+        }
+
+        /* تحسينات خاصة لعرض الباقات في الجلسات */
+        .membership-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.3rem;
+            padding: 0.4rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            background: #28a745;
+            color: white;
+            min-width: 80px;
+            justify-content: center;
+            font-weight: bold;
+            white-space: nowrap;
+        }
+
+        /* تحسينات للأجهزة الصغيرة */
+        @media (max-width: 768px) {
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+            
+            .modal-content {
+                margin: 5% auto;
+                width: 98%;
+                max-height: 95vh;
+            }
+            
+            .modal-body {
+                padding: 1.5rem;
+            }
+            
+            .modal-header {
+                padding: 1.25rem 1.5rem;
+            }
+            
+            .modal-footer {
+                padding: 1.25rem 1.5rem;
+                flex-direction: column;
+            }
+            
+            .modal-footer .btn {
+                width: 100%;
+            }
+        }
+
+        /* تحسينات إضافية للعرض على الأجهزة الصغيرة */
+        @media (max-width: 480px) {
+            .badge {
+                font-size: 0.7rem;
+                padding: 0.2rem 0.4rem;
+            }
+            
+            .btn-sm {
+                padding: 0.3rem 0.6rem;
+                font-size: 0.75rem;
+            }
+            
+            table {
+                font-size: 0.8rem;
+            }
+            
+            th, td {
+                padding: 0.4rem 0.3rem;
+            }
+
+            .membership-badge {
+                padding: 0.3rem 0.6rem;
+                font-size: 0.75rem;
+                min-width: 70px;
+            }
+        }
+        
+        /* Responsive محسّن */
+        @media (max-width: 1024px) {
+            .navbar-content { 
+                flex-direction: column; 
+                gap: 1rem; 
+                padding: 0 1rem;
+            }
+            
+            .nav-links { 
+                flex-wrap: wrap; 
+                justify-content: center; 
+                gap: 0.25rem;
+            }
+            
+            .nav-links a {
+                padding: 0.5rem 0.75rem;
+                font-size: 0.85rem;
+            }
+            
+            .user-section { 
+                flex-direction: column; 
+                gap: 0.5rem; 
+                width: 100%;
+                justify-content: center;
+            }
+            
+            .container {
+                padding: 0 1rem;
+            }
+            
+            .stats-grid {
+                grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+                gap: 1rem;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .grid-2, .grid-3, .grid-4 {
+                grid-template-columns: 1fr;
+            }
+            
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .footer-content {
+                padding: 0 1rem;
+            }
+            
+            table {
+                font-size: 0.9rem;
+            }
+            
+            th, td {
+                padding: 0.75rem 0.5rem;
+            }
+        }
+        
+        @media (max-width: 480px) {
+            .navbar-content {
+                padding: 0 0.5rem;
+            }
+            
+            .nav-links a {
+                padding: 0.4rem 0.6rem;
+                font-size: 0.8rem;
+            }
+            
+            .logo {
+                font-size: 1.3rem;
+            }
+            
+            .stat-card {
+                padding: 1.5rem;
+            }
+            
+            .stat-number {
+                font-size: 2rem;
+            }
+            
+            .modal-content {
+                margin: 2% auto;
+                width: 99%;
+                border-radius: 12px;
+            }
+            
+            .modal-body {
+                padding: 1rem;
+            }
+            
+            .modal-header {
+                padding: 1rem 1.25rem;
+            }
+            
+            .modal-header h2 {
+                font-size: 1.3rem;
+            }
+        }
+
+        /* تحسينات للطباعة */
+        @media print {
+            .navbar, .footer, .btn {
+                display: none !important;
+            }
+            
+            .container {
+                margin: 0;
+                padding: 0;
+            }
+            
+            .card {
+                box-shadow: none;
+                border: 1px solid #ddd;
+            }
+
+            .stat-card {
+                break-inside: avoid;
+            }
+        }
+    </style>
+</head>
+
+<script>
+// تحويل جميع الأوقات في الصفحة إلى تنسيق 12 ساعة
+function convertAllTimesTo12Hour() {
+    // استهداف عناصر معينة فقط تحتوي على الوقت
+    const timeElements = document.querySelectorAll('[data-time], .time-display, td:nth-child(3), td:nth-child(4)');
+    
+    timeElements.forEach(element => {
+        const text = element.textContent.trim();
+        // استخدام تعبير منتظم أكثر دقة للعثور على الوقت
+        const timeMatch = text.match(/^(\d{1,2}):(\d{2})\s*([صم]?)$/);
+        
+        if (timeMatch) {
+            const hour = parseInt(timeMatch[1]);
+            const minute = timeMatch[2];
+            let ampm = timeMatch[3];
+            
+            // إذا كان التنسيق بالفعل 12 ساعة، تخطيه
+            if (ampm === 'ص' || ampm === 'م') {
+                return;
+            }
+            
+            // تحويل 24 ساعة إلى 12 ساعة
+            if (hour >= 0 && hour <= 23) {
+                ampm = hour >= 12 ? 'م' : 'ص';
+                const hour12 = hour % 12 || 12;
+                element.textContent = hour12.toString().padStart(2, '0') + ':' + minute + ' ' + ampm;
+            }
+        }
+    });
+}
+// تحويل تواريخ البدء والانتهاء في الجداول
+function convertTableTimes() {
+    const tables = document.querySelectorAll('table');
+    
+    tables.forEach(table => {
+        const rows = table.querySelectorAll('tr');
+        rows.forEach(row => {
+            const cells = row.querySelectorAll('td');
+            cells.forEach(cell => {
+                const text = cell.textContent;
+                if (text && text.match(/\d{1,2}:\d{2}/)) {
+                    const match = text.match(/(\d{1,2}):(\d{2})/);
+                    if (match) {
+                        let hour = parseInt(match[1]);
+                        const minute = match[2];
+                        const ampm = hour >= 12 ? 'م' : 'ص';
+                        hour = hour % 12;
+                        hour = hour ? hour : 12;
+                        cell.textContent = hour.toString().padStart(2, '0') + ':' + minute + ' ' + ampm;
+                    }
+                }
+            });
+        });
+    });
+}
+
+// تحويل الوقت الحالي
+function updateCurrentTime12Hour() {
+    const now = new Date();
+    let hours = now.getHours();
+    const minutes = now.getMinutes().toString().padStart(2, '0');
+    const ampm = hours >= 12 ? 'م' : 'ص';
+    hours = hours % 12;
+    hours = hours ? hours : 12;
+    const timeString = hours.toString().padStart(2, '0') + ':' + minutes + ' ' + ampm;
+    
+    const timeElements = document.querySelectorAll('#currentTime');
+    timeElements.forEach(el => {
+        el.textContent = timeString;
+    });
+}
+
+// دالة شاملة لتحويل جميع الأوقات
+function formatAllTimes() {
+    convertAllTimesTo12Hour();
+    convertTableTimes();
+    updateCurrentTime12Hour();
+}
+
+// تشغيل التحويل عند تحميل الصفحة
+document.addEventListener('DOMContentLoaded', function() {
+    // تحديث الوقت الحالي فقط
+    updateCurrentTime12Hour();
+    
+    // تحديث الوقت الحالي كل دقيقة
+    setInterval(updateCurrentTime12Hour, 60000);
+});
+
+// دالة مساعدة لتحويل وقت معين
+function convertTimeTo12Hour(time24) {
+    if (!time24 || !time24.match(/\d{1,2}:\d{2}/)) return time24;
+    
+    const match = time24.match(/(\d{1,2}):(\d{2})/);
+    if (match) {
+        let hour = parseInt(match[1]);
+        const minute = match[2];
+        const ampm = hour >= 12 ? 'م' : 'ص';
+        hour = hour % 12;
+        hour = hour ? hour : 12;
+        return hour.toString().padStart(2, '0') + ':' + minute + ' ' + ampm;
+    }
+    return time24;
+}
+
+// إضافة الدالة للاستخدام العام
+window.convertTimeTo12Hour = convertTimeTo12Hour;
+</script>
+
+<body>
+    <nav class="navbar">
+        <div class="navbar-content">
+            <div class="logo">
+                <span>🎯</span>
+                <span>GlowUp Academy</span>
+            </div>
+            
+            <div class="nav-links">
+                <a href="{{ url_for('dashboard') }}" class="{% if request.endpoint == 'dashboard' %}active{% endif %}">
+                    <span>🏠</span>
+                    <span>لوحة التحكم</span>
+                </a>
+                <a href="{{ url_for('customers') }}" class="{% if request.endpoint == 'customers' %}active{% endif %}">
+                    <span>👥</span>
+                    <span>العملاء</span>
+                </a>
+                <a href="{{ url_for('sessions') }}" class="{% if request.endpoint == 'sessions' %}active{% endif %}">
+                    <span>💼</span>
+                    <span>الجلسات</span>
+                </a>
+                <a href="{{ url_for('rooms') }}" class="{% if request.endpoint == 'rooms' %}active{% endif %}">
+                    <span>🏢</span>
+                    <span>الغرف</span>
+                </a>
+                <a href="{{ url_for('products') }}" class="{% if request.endpoint == 'products' %}active{% endif %}">
+                    <span>☕</span>
+                    <span>المنتجات</span>
+                </a>
+                <a href="{{ url_for('inventory') }}" class="{% if request.endpoint == 'inventory' %}active{% endif %}">
+                    <span>📦</span>
+                    <span>المخزون</span>
+                </a>
+                <a href="{{ url_for('membership_plans') }}" class="{% if request.endpoint == 'membership_plans' %}active{% endif %}">
+                    <span>🎫</span>
+                    <span>الباقات</span>
+                </a>
+                {% if current_user and current_user.role in ['admin', 'manager'] %}
+                <a href="{{ url_for('users') }}" class="{% if request.endpoint == 'users' %}active{% endif %}">
+                    <span>👨‍💼</span>
+                    <span>المستخدمين</span>
+                </a>
+                {% endif %}
+                <a href="{{ url_for('reports') }}" class="{% if request.endpoint == 'reports' %}active{% endif %}">
+                    <span>📊</span>
+                    <span>التقارير</span>
+                </a>
+            </div>
+
+            <div class="user-section">
+                {% if current_user %}
+                <div class="user-info">
+                    <span>مرحباً، {{ current_user.username }}</span>
+                    <span style="background: rgba(255,255,255,0.2); padding: 0.25rem 0.75rem; border-radius: 15px; font-size: 0.8rem;">
+                        {{ 'مدير نظام' if current_user.role == 'admin' else 'مدير' if current_user.role == 'manager' else 'كاشير' }}
+                    </span>
+                </div>
+                <a href="{{ url_for('logout') }}" class="logout-btn">
+                    <span>🚪</span>
+                    <span>تسجيل الخروج</span>
+                </a>
+                {% else %}
+                <a href="{{ url_for('login') }}" class="logout-btn">
+                    <span>🔐</span>
+                    <span>تسجيل الدخول</span>
+                </a>
+                {% endif %}
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        {% block content %}{% endblock %}
+    </div>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="footer-content">
+            <div class="developer-info">
+                <div class="developer-name">Dr. Khaled AboEleneen</div>
+                <div class="developer-email">Email: SmileHouseDentalclinic90@gmail.com</div>
+            </div>
+            <div class="copyright">
+                &copy; 2024 GlowUp Academy - نظام إدارة مساحات العمل. تم التطوير بواسطة د. خالد أبو العينين.
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // دوال عامة محسّنة
+        function showAlert(message, type = 'success', duration = 5000) {
+            // إزالة أي تنبيهات سابقة
+            const existingAlerts = document.querySelectorAll('.alert');
+            existingAlerts.forEach(alert => alert.remove());
+            
+            const alert = document.createElement('div');
+            alert.className = `alert alert-${type}`;
+            alert.innerHTML = `
+                <span>${type === 'success' ? '✅' : type === 'error' ? '❌' : '⚠️'}</span>
+                <span>${message}</span>
+            `;
+            
+            const container = document.querySelector('.container');
+            if (container) {
+                container.insertBefore(alert, container.firstChild);
+            } else {
+                document.body.insertBefore(alert, document.body.firstChild);
+            }
+            
+            setTimeout(() => { 
+                alert.style.opacity = '0';
+                alert.style.transform = 'translateX(20px)';
+                setTimeout(() => { alert.remove(); }, 300);
+            }, duration);
+        }
+        
+        function openModal(modalId) { 
+            const modal = document.getElementById(modalId);
+            if (modal) {
+                modal.style.display = 'block';
+                document.body.style.overflow = 'hidden';
+            }
+        }
+        
+        function closeModal(modalId) { 
+            const modal = document.getElementById(modalId);
+            if (modal) {
+                modal.style.display = 'none';
+                document.body.style.overflow = 'auto';
+            }
+        }
+        
+        function formatCurrency(amount) {
+            return new Intl.NumberFormat('ar-EG', { 
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2 
+            }).format(amount) + ' ج.م';
+        }
+
+        // دالة مساعدة لتقريب الأرقام
+        function roundToInteger(number) {
+            return Math.ceil(number);
+        }
+
+        // دالة مساعدة لتنسيق العملة مع التقريب
+        function formatCurrencyRounded(amount) {
+            return Math.ceil(amount) + ' ج.م';
+        }
+        
+        // إغلاق المودال عند النقر خارج المحتوى
+        window.onclick = function(event) {
+            const modals = document.querySelectorAll('.modal');
+            modals.forEach(modal => { 
+                if (event.target === modal) { 
+                    closeModal(modal.id);
+                } 
+            });
+        }
+        
+        // إغلاق المودال بالزر Escape
+        document.addEventListener('keydown', function(event) {
+            if (event.key === 'Escape') {
+                const modals = document.querySelectorAll('.modal');
+                modals.forEach(modal => {
+                    if (modal.style.display === 'block') {
+                        closeModal(modal.id);
+                    }
+                });
+            }
+        });
+        
+        // دالة لمعالجة استدعاءات API محسنة
+        async function handleApiCall(apiCall) {
+            try {
+                showAlert('جاري المعالجة...', 'warning', 3000);
+                const response = await apiCall();
+                
+                if (!response) {
+                    showAlert('فشل الاتصال بالخادم', 'error');
+                    return null;
+                }
+                
+                if (response.status === 401) {
+                    showAlert('انتهت الجلسة، يرجى تسجيل الدخول مرة أخرى', 'error');
+                    setTimeout(() => {
+                        window.location.href = '/login';
+                    }, 2000);
+                    return null;
+                }
+                
+                if (response.status === 403) {
+                    showAlert('غير مصرح لك بتنفيذ هذا الإجراء', 'error');
+                    return null;
+                }
+                
+                const result = await response.json();
+                return result;
+                
+            } catch (error) {
+                console.error('API Error:', error);
+                showAlert('حدث خطأ في الاتصال بالخادم. تأكد من اتصال الإنترنت وحاول مرة أخرى.', 'error');
+                return null;
+            }
+        }
+
+        // نظام التحديث التلقائي العام
+        class AutoRefreshSystem {
+            constructor() {
+                this.lastUpdate = Date.now();
+                this.isRefreshing = false;
+                this.init();
+            }
+            
+            init() {
+                // تحديث عام كل دقيقة
+                setInterval(() => {
+                    this.refreshAllData();
+                }, 60000);
+                
+                // الاستماع لأحداث التحديث من التبويبات الأخرى
+                this.listenForUpdates();
+                
+                // تحديث نشاط المستخدم
+                this.trackUserActivity();
+                
+                console.log('✅ نظام التحديث التلقائي مفعل');
+            }
+            
+            async refreshAllData() {
+                if (this.isRefreshing) return;
+                
+                this.isRefreshing = true;
+                try {
+                    console.log('🔄 تحديث عام لجميع البيانات...');
+                    
+                    // تحديث إحصائيات النظام
+                    const statsResponse = await fetch('/api/realtime-stats');
+                    if (statsResponse.ok) {
+                        const stats = await statsResponse.json();
+                        if (stats.success) {
+                            this.updateUIStats(stats.stats);
+                        }
+                    }
+                    
+                    this.lastUpdate = Date.now();
+                    this.notifyOtherTabs();
+                    
+                } catch (error) {
+                    console.error('❌ خطأ في التحديث العام:', error);
+                } finally {
+                    this.isRefreshing = false;
+                }
+            }
+            
+            updateUIStats(stats) {
+                // تحديث العدادات في الشريط الجانبي أو الرأس إذا كانت موجودة
+                const elements = {
+                    'total-customers': stats.total_customers,
+                    'active-memberships': stats.active_memberships,
+                    'today-sessions': stats.today_sessions,
+                    'today-revenue': stats.today_revenue
+                };
+                
+                for (const [key, value] of Object.entries(elements)) {
+                    const element = document.querySelector(`[data-stat="${key}"]`);
+                    if (element) {
+                        element.textContent = value;
+                    }
+                }
+            }
+            
+            listenForUpdates() {
+                // الاستماع لتحديثات من التبويبات الأخرى
+                if (typeof(Storage) !== "undefined") {
+                    window.addEventListener('storage', (e) => {
+                        if (e.key === 'global_data_updated') {
+                            console.log('📢 تم تحديث البيانات من تبويب آخر');
+                            this.refreshAllData();
+                        }
+                        
+                        if (e.key === 'session_expired') {
+                            this.handleSessionExpired();
+                        }
+                    });
+                }
+            }
+            
+            trackUserActivity() {
+                // تتبع نشاط المستخدم لتجنب انتهاء الجلسة
+                const events = ['mousedown', 'mousemove', 'keypress', 'scroll', 'touchstart'];
+                events.forEach(event => {
+                    document.addEventListener(event, () => {
+                        this.updateLastActivity();
+                    });
+                });
+            }
+            
+            updateLastActivity() {
+                // تحديث وقت آخر نشاط في التخزين المحلي
+                if (typeof(Storage) !== "undefined") {
+                    localStorage.setItem('last_user_activity', Date.now().toString());
+                }
+            }
+            
+            notifyOtherTabs() {
+                // إشعار التبويبات الأخرى بالتحديث
+                if (typeof(Storage) !== "undefined") {
+                    localStorage.setItem('global_data_updated', Date.now().toString());
+                }
+            }
+            
+            handleSessionExpired() {
+                showAlert('انتهت الجلسة، يرجى تسجيل الدخول مرة أخرى', 'error');
+                setTimeout(() => {
+                    window.location.href = '/login';
+                }, 2000);
+            }
+            
+            // دالة مساعدة للتحديث اليدوي
+            manualRefresh() {
+                this.refreshAllData();
+                showAlert('تم تحديث البيانات', 'success');
+            }
+        }
+
+        // تهيئة نظام التحديث التلقائي
+        let refreshSystem;
+        document.addEventListener('DOMContentLoaded', function() {
+            refreshSystem = new AutoRefreshSystem();
+            
+            // منع إرسال النموذج عند الضغط على Enter في الحقول غير النصية
+            const forms = document.querySelectorAll('form');
+            forms.forEach(form => {
+                form.addEventListener('keypress', function(e) {
+                    if (e.key === 'Enter' && e.target.type !== 'textarea' && !e.target.type.includes('submit')) {
+                        e.preventDefault();
+                    }
+                });
+            });
+            
+            // تحسين تجربة المستخدم على الهواتف
+            if (window.innerWidth <= 768) {
+                document.body.style.fontSize = '14px';
+            }
+            
+            // إضافة تأثيرات للبطاقات
+            const cards = document.querySelectorAll('.card');
+            cards.forEach(card => {
+                card.style.transition = 'all 0.3s ease';
+            });
+            
+            // التحقق من الجلسة كل 5 دقائق
+            setInterval(() => {
+                fetch('/api/check-session')
+                    .then(response => response.json())
+                    .then(data => {
+                        if (!data.logged_in) {
+                            showAlert('انتهت الجلسة، يرجى تسجيل الدخول مرة أخرى', 'error');
+                            setTimeout(() => {
+                                window.location.href = '/login';
+                            }, 2000);
+                        }
+                    })
+                    .catch(error => {
+                        console.error('Error checking session:', error);
+                    });
+            }, 300000); // 5 دقائق
+        });
+
+        // دالة مساعدة للتحديث اليدوي
+        function refreshAllSystemData() {
+            if (refreshSystem) {
+                refreshSystem.manualRefresh();
+            }
+        }
+// نظام التزامن بين الصفحات
+function setupSessionSync() {
+    // الاستماع لتحديثات الجلسات من التبويبات الأخرى
+    window.addEventListener('storage', function(e) {
+        if (e.key === 'session_updated') {
+            console.log('📢 تم تحديث الجلسات من تبويب آخر');
+            showAlert('تم تحديث بيانات الجلسات تلقائياً', 'info');
+            setTimeout(() => {
+                window.location.reload();
+            }, 1500);
+        }
+        
+        if (e.key === 'membership_updated') {
+            console.log('📢 تم تحديث الباقات من تبويب آخر');
+            showAlert('تم تحديث بيانات الباقات تلقائياً', 'info');
+            setTimeout(() => {
+                window.location.reload();
+            }, 1500);
+        }
+    });
+    
+    // إرسال إشعار تحديث عند تعديل الجلسة
+    window.notifySessionUpdate = function() {
+        if (typeof(Storage) !== "undefined") {
+            localStorage.setItem('session_updated', Date.now().toString());
+        }
+    };
+    
+    // إرسال إشعار تحديث عند تعديل الباقة
+    window.notifyMembershipUpdate = function() {
+        if (typeof(Storage) !== "undefined") {
+            localStorage.setItem('membership_updated', Date.now().toString());
+        }
+    };
+}
+
+        // استدعاء نظام التزامن عند تحميل الصفحة
+        document.addEventListener('DOMContentLoaded', function() {
+            setupSessionSync();
+        });
+        
+        // إضافة زر التحديث في الصفحات التي تحتاجه
+        function addRefreshButton() {
+            const header = document.querySelector('.flex.justify-between.items-center');
+            if (header && !document.querySelector('#refresh-all-btn')) {
+                const refreshBtn = document.createElement('button');
+                refreshBtn.id = 'refresh-all-btn';
+                refreshBtn.className = 'btn btn-info';
+                refreshBtn.innerHTML = '🔄 تحديث البيانات';
+                refreshBtn.onclick = refreshAllSystemData;
+                header.appendChild(refreshBtn);
+            }
+        }
+
+        // استدعاء إضافة زر التحديث بعد تحميل الصفحة
+        setTimeout(addRefreshButton, 1000);
+    </script>
+    
+    {% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,896 @@
+{% extends "base.html" %}
+
+{% block title %}إدارة الباقات - GlowUp Academy{% endblock %}
+
+{% block content %}
+<div class="membership-plans">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+        <h1>🎫 إدارة الباقات</h1>
+        <button class="btn" onclick="openModal('newPlanModal')">➕ باقة جديدة</button>
+    </div>
+
+    <!-- تبويبات الصفحة -->
+    <div style="display: flex; gap: 1rem; margin-bottom: 2rem; border-bottom: 2px solid #e9ecef;">
+        <button class="tab-btn active" onclick="switchTab('plans')">الباقات المتاحة</button>
+        <button class="tab-btn" onclick="switchTab('purchases')">اشتراكات العملاء</button>
+    </div>
+
+    <!-- تبويب الباقات المتاحة -->
+    <div id="plans-tab" class="tab-content">
+        <!-- شبكة الباقات -->
+        <div class="stats-grid">
+            {% for plan in plans %}
+            <div class="card">
+                <div style="text-align: center; margin-bottom: 1rem;">
+                    <h3>{{ plan.name }}</h3>
+                    <div style="font-size: 2rem; color: #667eea; font-weight: bold; margin: 0.5rem 0;">
+                        {{ "%.0f"|format(plan.price) }} ج.م
+                    </div>
+                </div>
+                
+                <div style="color: #6c757d; margin-bottom: 1rem;">
+                    <div>⏰ إجمالي الساعات: <strong>{{ plan.total_hours }} ساعة</strong></div>
+                    <div>📅 مدة الباقة: <strong>{{ plan.duration_days }} يوم</strong></div>
+                    <div>💰 سعر الساعة: <strong>{{ "%.2f"|format(plan.price / plan.total_hours) }} ج.م/ساعة</strong></div>
+                </div>
+                
+                <div style="display: flex; gap: 0.5rem; margin-top: 1rem; flex-wrap: wrap;">
+                    <button class="btn" onclick="editPlan({{ plan.id }}, '{{ plan.name }}', {{ plan.price }}, {{ plan.duration_days }}, {{ plan.total_hours }})">✏️ تعديل</button>
+                    <button class="btn btn-danger" onclick="deletePlan({{ plan.id }}, '{{ plan.name }}')">🗑️ حذف</button>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- جدول تفصيلي -->
+        <div class="card">
+            <h2>تفاصيل الباقات</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>اسم الباقة</th>
+                        <th>السعر</th>
+                        <th>المدة (أيام)</th>
+                        <th>إجمالي الساعات</th>
+                        <th>سعر الساعة</th>
+                        <th>الحالة</th>
+                        <th>الإجراءات</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for plan in plans %}
+                    <tr>
+                        <td><strong>{{ plan.name }}</strong></td>
+                        <td>{{ "%.0f"|format(plan.price) }} ج.م</td>
+                        <td>{{ plan.duration_days }} يوم</td>
+                        <td>{{ plan.total_hours }} ساعة</td>
+                        <td>{{ "%.2f"|format(plan.price / plan.total_hours) }} ج.م/ساعة</td>
+                        <td>
+                            <span style="padding: 0.25rem 0.5rem; border-radius: 15px; font-size: 0.8rem; 
+                                        background: {% if plan.is_active %}#28a745{% else %}#dc3545{% endif %}; 
+                                        color: white;">
+                                {{ 'نشطة' if plan.is_active else 'غير نشطة' }}
+                            </span>
+                        </td>
+                        <td>
+                            <div style="display: flex; gap: 0.25rem; flex-wrap: wrap;">
+                                <button class="btn" style="padding: 0.25rem 0.5rem; font-size: 0.8rem;" 
+                                        onclick="editPlan({{ plan.id }}, '{{ plan.name }}', {{ plan.price }}, {{ plan.duration_days }}, {{ plan.total_hours }})">
+                                    تعديل
+                                </button>
+                                <button class="btn btn-danger" style="padding: 0.25rem 0.5rem; font-size: 0.8rem;"
+                                        onclick="deletePlan({{ plan.id }}, '{{ plan.name }}')">
+                                    حذف
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            
+            {% if not plans %}
+            <p style="text-align: center; color: #6c757d; padding: 3rem;">
+                لا توجد باقات مسجلة بعد. 
+                <a href="javascript:void(0)" onclick="openModal('newPlanModal')" style="color: #667eea;">اضغط هنا لإضافة باقة جديدة</a>
+            </p>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- تبويب اشتراكات العملاء -->
+    <div id="purchases-tab" class="tab-content" style="display: none;">
+        <div class="card">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+                <h2>📋 اشتراكات العملاء في الباقات</h2>
+                <button class="btn" onclick="loadMembershipPurchases()">🔄 تحديث</button>
+            </div>
+            
+            <div id="purchases_list">
+                <div style="text-align: center; color: #6c757d; padding: 3rem;">
+                    جاري تحميل المشتريات...
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- مودال إضافة باقة جديدة -->
+<div id="newPlanModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2>🎫 إضافة باقة جديدة</h2>
+        </div>
+        <div class="modal-body">
+            <form id="planForm" class="modal-form">
+                <div class="form-group">
+                    <label for="plan_name">اسم الباقة *</label>
+                    <input type="text" id="plan_name" name="name" required>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="plan_price">السعر (ج.م) *</label>
+                        <input type="number" id="plan_price" name="price" step="1" min="0" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="plan_duration">المدة (أيام) *</label>
+                        <input type="number" id="plan_duration" name="duration_days" min="1" required>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="plan_hours">إجمالي الساعات *</label>
+                    <input type="number" id="plan_hours" name="total_hours" step="0.1" min="0.1" required>
+                </div>
+            </form>
+        </div>
+        <div class="modal-footer">
+            <button type="submit" form="planForm" class="btn">💾 حفظ الباقة</button>
+            <button type="button" class="btn btn-danger" onclick="closeModal('newPlanModal')">إلغاء</button>
+        </div>
+    </div>
+</div>
+
+<!-- مودال تعديل باقة -->
+<div id="editPlanModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2>✏️ تعديل الباقة</h2>
+        </div>
+        <div class="modal-body">
+            <form id="editPlanForm" class="modal-form">
+                <input type="hidden" id="edit_plan_id" name="plan_id">
+                
+                <div class="form-group">
+                    <label for="edit_plan_name">اسم الباقة *</label>
+                    <input type="text" id="edit_plan_name" name="name" required>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="edit_plan_price">السعر (ج.م) *</label>
+                        <input type="number" id="edit_plan_price" name="price" step="1" min="0" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="edit_plan_duration">المدة (أيام) *</label>
+                        <input type="number" id="edit_plan_duration" name="duration_days" min="1" required>
+                    </div>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="edit_plan_hours">إجمالي الساعات *</label>
+                        <input type="number" id="edit_plan_hours" name="total_hours" step="0.1" min="0.1" required>
+                    </div>
+                    <div class="form-group">
+                        <label style="display: flex; align-items: center; gap: 0.5rem;">
+                            <input type="checkbox" id="edit_plan_active" name="is_active" value="true">
+                            الباقة نشطة
+                        </label>
+                    </div>
+                </div>
+            </form>
+        </div>
+        <div class="modal-footer">
+            <button type="submit" form="editPlanForm" class="btn">💾 حفظ التعديلات</button>
+            <button type="button" class="btn btn-danger" onclick="closeModal('editPlanModal')">إلغاء</button>
+        </div>
+    </div>
+</div>
+
+<!-- مودال تعديل اشتراك العميل -->
+<div id="editPurchaseModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2>✏️ تعديل اشتراك العميل</h2>
+        </div>
+        <div class="modal-body">
+            <form id="editPurchaseForm" class="modal-form">
+                <input type="hidden" id="edit_purchase_id">
+                
+                <div class="form-group">
+                    <label for="edit_customer_name">العميل</label>
+                    <input type="text" id="edit_customer_name" readonly style="background: #f8f9fa;">
+                </div>
+                
+                <div class="form-group">
+                    <label for="edit_plan_name">الباقة</label>
+                    <input type="text" id="edit_plan_name_display" readonly style="background: #f8f9fa;">
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="edit_remaining_hours">الساعات المتبقية *</label>
+                        <input type="number" id="edit_remaining_hours" name="remaining_hours" step="0.1" min="0" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="edit_expires_at">تاريخ الانتهاء *</label>
+                        <input type="date" id="edit_expires_at" name="expires_at" required>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label style="display: flex; align-items: center; gap: 0.5rem;">
+                        <input type="checkbox" id="edit_purchase_active" name="is_active" value="true">
+                        الباقة نشطة
+                    </label>
+                </div>
+            </form>
+        </div>
+        <div class="modal-footer">
+            <button type="submit" form="editPurchaseForm" class="btn">💾 حفظ التعديلات</button>
+            <button type="button" class="btn btn-danger" onclick="closeModal('editPurchaseModal')">إلغاء</button>
+        </div>
+    </div>
+</div>
+
+<!-- مودال تفاصيل الاشتراك -->
+<div id="purchaseDetailsModal" class="modal">
+    <div class="modal-content" style="max-width: 800px;">
+        <div class="modal-header">
+            <h2>👁️ تفاصيل اشتراك الباقة</h2>
+            <button class="modal-close" onclick="closeModal('purchaseDetailsModal')">×</button>
+        </div>
+        <div class="modal-body">
+            <div id="purchase_details_content">
+                <!-- سيتم ملؤها بالجافاسكريبت -->
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-secondary" onclick="closeModal('purchaseDetailsModal')">إغلاق</button>
+        </div>
+    </div>
+</div>
+
+<style>
+.tab-btn {
+    background: none;
+    border: none;
+    padding: 1rem 1.5rem;
+    cursor: pointer;
+    font-size: 1rem;
+    border-bottom: 3px solid transparent;
+    transition: all 0.3s ease;
+}
+
+.tab-btn.active {
+    border-bottom-color: #667eea;
+    color: #667eea;
+    font-weight: bold;
+}
+
+.tab-btn:hover {
+    background: #f8f9fa;
+}
+
+.tab-content {
+    animation: fadeIn 0.3s ease;
+}
+
+.purchase-card {
+    background: white;
+    border: 1px solid #e9ecef;
+    border-radius: 8px;
+    padding: 1.5rem;
+    margin-bottom: 1rem;
+    transition: all 0.3s ease;
+}
+
+.purchase-card:hover {
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    transform: translateY(-2px);
+}
+
+.purchase-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 1rem;
+}
+
+.purchase-info {
+    flex: 1;
+}
+
+.purchase-actions {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.customer-name {
+    font-size: 1.2rem;
+    font-weight: bold;
+    color: #333;
+    margin-bottom: 0.5rem;
+}
+
+.plan-name {
+    color: #667eea;
+    font-weight: bold;
+    margin-bottom: 0.5rem;
+}
+
+.purchase-details {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1rem;
+    margin-bottom: 1rem;
+}
+
+.detail-item {
+    display: flex;
+    justify-content: space-between;
+    padding: 0.5rem 0;
+    border-bottom: 1px solid #f8f9fa;
+}
+
+.detail-label {
+    color: #6c757d;
+}
+
+.detail-value {
+    font-weight: bold;
+}
+
+.status-badge {
+    padding: 0.25rem 0.75rem;
+    border-radius: 15px;
+    font-size: 0.8rem;
+    font-weight: bold;
+}
+
+.status-active {
+    background: #d4edda;
+    color: #155724;
+}
+
+.status-expired {
+    background: #f8d7da;
+    color: #721c24;
+}
+
+.progress-bar {
+    background: #e9ecef;
+    border-radius: 10px;
+    height: 8px;
+    margin: 0.5rem 0;
+    overflow: hidden;
+}
+
+.progress-fill {
+    height: 100%;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border-radius: 10px;
+    transition: width 0.3s ease;
+}
+
+.loading-spinner {
+    text-align: center;
+    padding: 2rem;
+    color: #667eea;
+}
+
+.error-message {
+    background: #f8d7da;
+    color: #721c24;
+    padding: 1rem;
+    border-radius: 8px;
+    text-align: center;
+    margin: 1rem 0;
+}
+</style>
+
+<script>
+// دوال التبويبات
+function switchTab(tabName) {
+    // إخفاء جميع المحتويات
+    document.querySelectorAll('.tab-content').forEach(tab => {
+        tab.style.display = 'none';
+    });
+    
+    // إزالة النشاط من جميع الأزرار
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.remove('active');
+    });
+    
+    // إظهار المحتوى المطلوب
+    document.getElementById(tabName + '-tab').style.display = 'block';
+    
+    // تفعيل الزر المطلوب
+    event.target.classList.add('active');
+    
+    // إذا كان تبويب المشتريات، تحميل البيانات
+    if (tabName === 'purchases') {
+        loadMembershipPurchases();
+    }
+}
+
+// تحميل مشتريات الباقات
+async function loadMembershipPurchases() {
+    try {
+        const container = document.getElementById('purchases_list');
+        container.innerHTML = `
+            <div class="loading-spinner">
+                <div>⏳ جاري تحميل المشتريات...</div>
+            </div>
+        `;
+
+        const response = await fetch('/api/membership-purchases');
+        
+        if (!response.ok) {
+            throw new Error(`فشل في تحميل المشتريات: ${response.status}`);
+        }
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            displayMembershipPurchases(result.purchases);
+        } else {
+            container.innerHTML = `
+                <div class="error-message">
+                    ❌ ${result.message || 'حدث خطأ في تحميل المشتريات'}
+                </div>
+            `;
+        }
+    } catch (error) {
+        console.error('Error loading purchases:', error);
+        const container = document.getElementById('purchases_list');
+        container.innerHTML = `
+            <div class="error-message">
+                ❌ حدث خطأ في تحميل المشتريات: ${error.message}
+            </div>
+        `;
+    }
+}
+
+// عرض مشتريات الباقات
+function displayMembershipPurchases(purchases) {
+    const container = document.getElementById('purchases_list');
+    
+    if (!purchases || purchases.length === 0) {
+        container.innerHTML = `
+            <div style="text-align: center; color: #6c757d; padding: 3rem;">
+                📭 لا توجد اشتراكات في الباقات بعد.
+            </div>
+        `;
+        return;
+    }
+    
+    let html = '';
+    
+    purchases.forEach(purchase => {
+        const progressPercent = (purchase.used_hours / purchase.total_hours) * 100;
+        const isExpired = !purchase.is_active || purchase.days_remaining <= 0;
+        
+        html += `
+            <div class="purchase-card">
+                <div class="purchase-header">
+                    <div class="purchase-info">
+                        <div class="customer-name">${purchase.customer_name} (${purchase.customer_code})</div>
+                        <div class="plan-name">${purchase.plan_name}</div>
+                        <span class="status-badge ${isExpired ? 'status-expired' : 'status-active'}">
+                            ${isExpired ? '⏰ منتهية' : `🟢 نشطة - ${purchase.days_remaining} يوم متبقي`}
+                        </span>
+                    </div>
+                    <div class="purchase-actions">
+                        <button class="btn btn-sm" onclick="editPurchase(${purchase.id})">✏️ تعديل</button>
+                        <button class="btn btn-sm btn-info" onclick="viewPurchaseDetails(${purchase.id})">👁️ تفاصيل</button>
+                        <button class="btn btn-sm btn-danger" onclick="deletePurchase(${purchase.id}, '${purchase.customer_name}')">🗑️ حذف</button>
+                    </div>
+                </div>
+                
+                <div class="purchase-details">
+                    <div class="detail-item">
+                        <span class="detail-label">تاريخ الشراء:</span>
+                        <span class="detail-value">${purchase.purchased_at}</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">تاريخ الانتهاء:</span>
+                        <span class="detail-value">${purchase.expires_at}</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">السعر:</span>
+                        <span class="detail-value">${Math.ceil(purchase.price)} ج.م</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">الساعات المستخدمة:</span>
+                        <span class="detail-value">${Math.ceil(purchase.used_hours)} / ${Math.ceil(purchase.total_hours)} ساعة</span>
+                    </div>
+                </div>
+                
+                <div class="progress-bar">
+                    <div class="progress-fill" style="width: ${progressPercent}%"></div>
+                </div>
+                
+                <div style="display: flex; justify-content: space-between; font-size: 0.9rem; color: #6c757d;">
+                    <span>${Math.ceil(purchase.remaining_hours)} ساعة متبقية</span>
+                    <span>${Math.ceil(progressPercent)}% مستخدم</span>
+                </div>
+            </div>
+        `;
+    });
+    
+    container.innerHTML = html;
+}
+
+// تعديل اشتراك العميل
+async function editPurchase(purchaseId) {
+    try {
+        const response = await fetch(`/api/membership-purchases/${purchaseId}`);
+        
+        if (!response.ok) {
+            throw new Error('فشل في تحميل بيانات الاشتراك');
+        }
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            const purchase = result.purchase;
+            
+            document.getElementById('edit_purchase_id').value = purchaseId;
+            document.getElementById('edit_customer_name').value = purchase.customer_name;
+            document.getElementById('edit_plan_name_display').value = purchase.plan_name;
+            document.getElementById('edit_remaining_hours').value = purchase.remaining_hours;
+            document.getElementById('edit_expires_at').value = purchase.expires_at;
+            document.getElementById('edit_purchase_active').checked = purchase.is_active;
+            
+            openModal('editPurchaseModal');
+        } else {
+            showAlert(result.message, 'error');
+        }
+    } catch (error) {
+        console.error('Error loading purchase:', error);
+        showAlert('حدث خطأ في تحميل بيانات الاشتراك', 'error');
+    }
+}
+
+// حفظ تعديل الاشتراك
+document.getElementById('editPurchaseForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    
+    const purchaseId = document.getElementById('edit_purchase_id').value;
+    const formData = new FormData(this);
+    const data = Object.fromEntries(formData);
+    
+    data.remaining_hours = parseFloat(data.remaining_hours);
+    data.is_active = document.getElementById('edit_purchase_active').checked;
+    
+    try {
+        const response = await fetch(`/api/membership-purchases/${purchaseId}`, {
+            method: 'PUT',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(data)
+        });
+        
+        if (!response.ok) {
+            const errorResult = await response.json();
+            throw new Error(errorResult.message || 'فشل في التحديث');
+        }
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            showAlert('تم تحديث الاشتراك بنجاح', 'success');
+            closeModal('editPurchaseModal');
+            loadMembershipPurchases();
+        } else {
+            showAlert(result.message, 'error');
+        }
+    } catch (error) {
+        console.error('Error updating purchase:', error);
+        showAlert('حدث خطأ في تحديث الاشتراك: ' + error.message, 'error');
+    }
+});
+
+// عرض تفاصيل الاشتراك
+async function viewPurchaseDetails(purchaseId) {
+    try {
+        const response = await fetch(`/api/membership-purchases/${purchaseId}`);
+        
+        if (!response.ok) {
+            throw new Error('فشل في تحميل التفاصيل');
+        }
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            displayPurchaseDetails(result.purchase, result.sessions);
+        } else {
+            showAlert(result.message, 'error');
+        }
+    } catch (error) {
+        console.error('Error loading purchase details:', error);
+        showAlert('حدث خطأ في تحميل التفاصيل', 'error');
+    }
+}
+
+// عرض تفاصيل الاشتراك في المودال
+function displayPurchaseDetails(purchase, sessions) {
+    const container = document.getElementById('purchase_details_content');
+    
+    let sessionsHtml = '';
+    if (sessions && sessions.length > 0) {
+        sessionsHtml = `
+            <h3 style="margin: 1.5rem 0 1rem 0;">📋 الجلسات المستخدمة من الباقة</h3>
+            <div style="overflow-x: auto;">
+                <table style="width: 100%;">
+                    <thead>
+                        <tr>
+                            <th>رقم الجلسة</th>
+                            <th>الغرفة</th>
+                            <th>وقت البدء</th>
+                            <th>وقت الانتهاء</th>
+                            <th>المدة</th>
+                            <th>الساعات المستخدمة</th>
+                            <th>المبلغ</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${sessions.map(session => `
+                            <tr>
+                                <td>#${session.id}</td>
+                                <td>${session.room_name}</td>
+                                <td>${session.start_time}</td>
+                                <td>${session.end_time || '-'}</td>
+                                <td>${session.total_hours} س</td>
+                                <td>${Math.ceil(session.used_free_hours)} س</td>
+                                <td>${Math.ceil(session.total_amount)} ج.م</td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+            </div>
+        `;
+    } else {
+        sessionsHtml = '<p style="text-align: center; color: #6c757d; padding: 2rem;">لا توجد جلسات مستخدمة من هذه الباقة</p>';
+    }
+    
+    container.innerHTML = `
+        <div style="background: #f8f9fa; padding: 1.5rem; border-radius: 8px; margin-bottom: 1.5rem;">
+            <h3>معلومات الاشتراك</h3>
+            <div class="grid-2">
+                <div>
+                    <strong>العميل:</strong> ${purchase.customer_name}
+                </div>
+                <div>
+                    <strong>الكود:</strong> ${purchase.customer_code}
+                </div>
+                <div>
+                    <strong>الباقة:</strong> ${purchase.plan_name}
+                </div>
+                <div>
+                    <strong>السعر:</strong> ${Math.ceil(purchase.price)} ج.م
+                </div>
+                <div>
+                    <strong>تاريخ الشراء:</strong> ${purchase.purchased_at}
+                </div>
+                <div>
+                    <strong>تاريخ الانتهاء:</strong> ${purchase.expires_at}
+                </div>
+                <div>
+                    <strong>إجمالي الساعات:</strong> ${Math.ceil(purchase.total_hours)} ساعة
+                </div>
+                <div>
+                    <strong>الساعات المتبقية:</strong> ${Math.ceil(purchase.remaining_hours)} ساعة
+                </div>
+                <div>
+                    <strong>الساعات المستخدمة:</strong> ${Math.ceil(purchase.used_hours)} ساعة
+                </div>
+                <div>
+                    <strong>الحالة:</strong> 
+                    <span class="status-badge ${!purchase.is_active ? 'status-expired' : 'status-active'}">
+                        ${!purchase.is_active ? '⏰ منتهية' : `🟢 نشطة - ${purchase.days_remaining} يوم متبقي`}
+                    </span>
+                </div>
+            </div>
+        </div>
+        ${sessionsHtml}
+    `;
+    
+    openModal('purchaseDetailsModal');
+}
+
+// حذف الاشتراك
+async function deletePurchase(purchaseId, customerName) {
+    if (!confirm(`هل أنت متأكد من حذف اشتراك ${customerName} في الباقة؟`)) return;
+    
+    try {
+        const response = await fetch(`/api/membership-purchases/${purchaseId}`, {
+            method: 'DELETE'
+        });
+        
+        if (!response.ok) {
+            const errorResult = await response.json();
+            throw new Error(errorResult.message || 'فشل في الحذف');
+        }
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            showAlert('تم حذف الاشتراك بنجاح', 'success');
+            loadMembershipPurchases();
+        } else {
+            showAlert(result.message, 'error');
+        }
+    } catch (error) {
+        console.error('Error deleting purchase:', error);
+        showAlert('حدث خطأ في حذف الاشتراك: ' + error.message, 'error');
+    }
+}
+
+// تحديث بيانات الباقات تلقائياً
+async function refreshMembershipData() {
+    try {
+        console.log('🔄 جاري تحديث بيانات الباقات...');
+        
+        const response = await fetch('/api/realtime-stats');
+        if (response.ok) {
+            const result = await response.json();
+            if (result.success) {
+                console.log('✅ تم تحديث بيانات الباقات');
+                
+                // تحديث الأرقام في الواجهة إذا كانت موجودة
+                const activeMembershipsElements = document.querySelectorAll('[data-stat="active-memberships"]');
+                activeMembershipsElements.forEach(el => {
+                    el.textContent = result.stats.active_memberships;
+                });
+            }
+        }
+    } catch (error) {
+        console.error('❌ خطأ في تحديث بيانات الباقات:', error);
+    }
+}
+
+// إضافة باقة جديدة
+document.getElementById('planForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    
+    const formData = new FormData(this);
+    const data = Object.fromEntries(formData);
+    
+    data.price = parseFloat(data.price);
+    data.duration_days = parseInt(data.duration_days);
+    data.total_hours = parseFloat(data.total_hours);
+    
+    const result = await handleApiCall(() => 
+        fetch('/api/membership-plans', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(data)
+        })
+    );
+    
+    if (result && result.success) {
+        showAlert('تم إضافة الباقة بنجاح!');
+        closeModal('newPlanModal');
+        this.reset();
+        setTimeout(() => {
+            window.location.reload();
+        }, 1000);
+    } else if (result) {
+        showAlert(result.message, 'error');
+    }
+});
+
+// تعديل باقة
+document.getElementById('editPlanForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    
+    const planId = document.getElementById('edit_plan_id').value;
+    const formData = new FormData(this);
+    const data = Object.fromEntries(formData);
+    
+    data.price = parseFloat(data.price);
+    data.duration_days = parseInt(data.duration_days);
+    data.total_hours = parseFloat(data.total_hours);
+    data.is_active = document.getElementById('edit_plan_active').checked;
+    
+    const result = await handleApiCall(() => 
+        fetch(`/api/membership-plans/${planId}`, {
+            method: 'PUT',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(data)
+        })
+    );
+    
+    if (result && result.success) {
+        showAlert('تم تحديث الباقة بنجاح!');
+        closeModal('editPlanModal');
+        setTimeout(() => {
+            window.location.reload();
+        }, 1000);
+    } else if (result) {
+        showAlert(result.message, 'error');
+    }
+});
+
+// فتح مودال التعديل
+function editPlan(id, name, price, duration, hours) {
+    document.getElementById('edit_plan_id').value = id;
+    document.getElementById('edit_plan_name').value = name;
+    document.getElementById('edit_plan_price').value = price;
+    document.getElementById('edit_plan_duration').value = duration;
+    document.getElementById('edit_plan_hours').value = hours;
+    document.getElementById('edit_plan_active').checked = true;
+    
+    openModal('editPlanModal');
+}
+
+// حذف باقة
+async function deletePlan(planId, planName) {
+    if (!confirm(`هل أنت متأكد من حذف الباقة "${planName}"؟`)) return;
+    
+    const result = await handleApiCall(() => 
+        fetch(`/api/membership-plans/${planId}`, {
+            method: 'DELETE'
+        })
+    );
+    
+    if (result && result.success) {
+        showAlert('تم حذف الباقة بنجاح!');
+        setTimeout(() => {
+            window.location.reload();
+        }, 1000);
+    } else if (result) {
+        showAlert(result.message, 'error');
+    }
+}
+
+// تحديث تلقائي كل 30 ثانية
+setInterval(refreshMembershipData, 30000);
+
+// تحديث عند تحميل الصفحة
+document.addEventListener('DOMContentLoaded', function() {
+    refreshMembershipData();
+    
+    // إضافة زر التحديث اليدوي
+    addRefreshButton();
+});
+
+// إضافة زر تحديث يدوي
+function addRefreshButton() {
+    const header = document.querySelector('.membership-plans .flex.justify-between');
+    if (header && !document.querySelector('#manual-refresh-btn')) {
+        const refreshBtn = document.createElement('button');
+        refreshBtn.id = 'manual-refresh-btn';
+        refreshBtn.className = 'btn btn-info';
+        refreshBtn.innerHTML = '🔄 تحديث البيانات';
+        refreshBtn.onclick = function() {
+            refreshMembershipData();
+            if (document.getElementById('purchases-tab').style.display !== 'none') {
+                loadMembershipPurchases();
+            }
+            showAlert('تم تحديث البيانات', 'success');
+        };
+        header.appendChild(refreshBtn);
+    }
+}
+</script>
+{% endblock %}

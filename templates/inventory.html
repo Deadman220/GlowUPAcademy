@@ -1,0 +1,365 @@
+{% extends "base.html" %}
+
+{% block title %}إدارة المخزون - GlowUp Academy{% endblock %}
+
+{% block content %}
+<div class="inventory">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+        <h1>📦 إدارة المخزون</h1>
+        <button class="btn" onclick="openModal('addStockModal')">➕ إضافة مخزون</button>
+    </div>
+
+    <!-- منتجات منخفضة المخزون -->
+    <div class="card">
+        <h2 style="color: #dc3545;">⚠️ منتجات تحتاج إعادة تخزين</h2>
+        <div id="low_stock_products">
+            <!-- سيتم ملؤها بالجافاسكريبت -->
+        </div>
+    </div>
+
+    <!-- جدول المخزون -->
+    <div class="card">
+        <h2>📊 جميع المنتجات</h2>
+        <table id="inventory_table">
+            <thead>
+                <tr>
+                    <th>المنتج</th>
+                    <th>الفئة</th>
+                    <th>المخزون الحالي</th>
+                    <th>الحد الأدنى</th>
+                    <th>الحالة</th>
+                    <th>الإجراءات</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for product in products %}
+                <tr>
+                    <td><strong>{{ product.name }}</strong></td>
+                    <td>
+                        <span style="padding: 0.25rem 0.5rem; border-radius: 15px; font-size: 0.8rem; 
+                                    background: #667eea; color: white;">
+                            {% if product.category == 'hot_drinks' %}مشروبات ساخنة
+                            {% elif product.category == 'cold_drinks' %}مشروبات باردة
+                            {% elif product.category == 'food' %}طعام
+                            {% elif product.category == 'desserts' %}حلويات
+                            {% else %}أخرى{% endif %}
+                        </span>
+                    </td>
+                    <td>
+                        <span style="font-weight: bold; font-size: 1.1rem; 
+                                    color: {% if product.stock_quantity <= product.min_stock_level %}#dc3545{% else %}#28a745{% endif %};">
+                            {{ product.stock_quantity }}
+                        </span>
+                    </td>
+                    <td>{{ product.min_stock_level }}</td>
+                    <td>
+                        <span style="padding: 0.25rem 0.5rem; border-radius: 15px; font-size: 0.8rem; 
+                                    background: {% if product.stock_quantity == 0 %}#dc3545{% elif product.stock_quantity <= product.min_stock_level %}#ffc107{% else %}#28a745{% endif %}; 
+                                    color: {% if product.stock_quantity <= product.min_stock_level and product.stock_quantity > 0 %}#212529{% else %}white{% endif %};">
+                            {% if product.stock_quantity == 0 %}نفذ المخزون
+                            {% elif product.stock_quantity <= product.min_stock_level %}منخفض
+                            {% else %}جيد{% endif %}
+                        </span>
+                    </td>
+                    <td>
+                        <div style="display: flex; gap: 0.25rem; flex-wrap: wrap;">
+                            <button class="btn" style="padding: 0.25rem 0.5rem; font-size: 0.8rem;" 
+                                    onclick="editStock({{ product.id }}, '{{ product.name }}', {{ product.stock_quantity }}, {{ product.min_stock_level }})">
+                                ✏️ تعديل
+                            </button>
+                            <button class="btn btn-success" style="padding: 0.25rem 0.5rem; font-size: 0.8rem;"
+                                    onclick="addStock({{ product.id }}, '{{ product.name }}')">
+                                ➕ إضافة
+                            </button>
+                            <button class="btn btn-danger" style="padding: 0.25rem 0.5rem; font-size: 0.8rem;"
+                                    onclick="deleteProduct({{ product.id }}, '{{ product.name }}')">
+                                🗑️ حذف
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- مودال إضافة مخزون - معدل -->
+<div id="addStockModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2>➕ إضافة مخزون</h2>
+        </div>
+        <div class="modal-body">
+            <form id="addStockForm" class="modal-form">
+                <div class="form-group">
+                    <label for="stock_product_id">المنتج *</label>
+                    <select id="stock_product_id" name="product_id" required>
+                        <option value="">اختر المنتج</option>
+                        {% for product in products %}
+                        <option value="{{ product.id }}">{{ product.name }} - المخزون الحالي: {{ product.stock_quantity }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="stock_quantity">الكمية المضافة *</label>
+                        <input type="number" id="stock_quantity" name="quantity" min="1" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="stock_min_level">الحد الأدنى للمخزون</label>
+                        <input type="number" id="stock_min_level" name="min_stock_level" min="1">
+                    </div>
+                </div>
+            </form>
+        </div>
+        <div class="modal-footer">
+            <button type="submit" form="addStockForm" class="btn">💾 حفظ</button>
+            <button type="button" class="btn btn-danger" onclick="closeModal('addStockModal')">إلغاء</button>
+        </div>
+    </div>
+</div>
+
+<!-- مودال تعديل المخزون - معدل -->
+<div id="editStockModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2>✏️ تعديل المخزون</h2>
+        </div>
+        <div class="modal-body">
+            <form id="editStockForm" class="modal-form">
+                <input type="hidden" id="edit_product_id" name="product_id">
+                
+                <div class="form-group">
+                    <label for="edit_product_name">المنتج</label>
+                    <input type="text" id="edit_product_name" readonly style="background: #f8f9fa;">
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="edit_stock_action">الإجراء</label>
+                        <select id="edit_stock_action" name="action" required>
+                            <option value="add">إضافة إلى المخزون</option>
+                            <option value="set">تعيين كمية جديدة</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="edit_stock_quantity">الكمية *</label>
+                        <input type="number" id="edit_stock_quantity" name="quantity" min="0" required>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="edit_min_stock_level">الحد الأدنى للمخزون *</label>
+                    <input type="number" id="edit_min_stock_level" name="min_stock_level" min="1" required>
+                </div>
+            </form>
+        </div>
+        <div class="modal-footer">
+            <button type="submit" form="editStockForm" class="btn">💾 حفظ التعديلات</button>
+            <button type="button" class="btn btn-danger" onclick="closeModal('editStockModal')">إلغاء</button>
+        </div>
+    </div>
+</div>
+
+<!-- مودال حذف المنتج - معدل -->
+<div id="deleteProductModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2>🗑️ حذف المنتج</h2>
+        </div>
+        <div class="modal-body">
+            <div id="deleteProductContent">
+                <!-- محتوى الحذف -->
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-danger" onclick="confirmDelete()">🗑️ تأكيد الحذف</button>
+            <button class="btn" onclick="closeModal('deleteProductModal')">إلغاء</button>
+        </div>
+    </div>
+</div>
+
+<script>
+let currentProductId = null;
+
+// تحميل المنتجات منخفضة المخزون
+async function loadLowStockProducts() {
+    try {
+        const response = await fetch('/api/low-stock-products');
+        if (!response.ok) {
+            throw new Error('Failed to load low stock products');
+        }
+        const products = await response.json();
+        
+        const container = document.getElementById('low_stock_products');
+        
+        if (products.length === 0) {
+            container.innerHTML = '<p style="text-align: center; color: #28a745; padding: 1rem;">جميع المنتجات مخزونة بشكل جيد ✅</p>';
+            return;
+        }
+        
+        let html = '<div class="grid-2">';
+        
+        products.forEach(product => {
+            html += `
+                <div style="border: 1px solid #ffc107; border-radius: 8px; padding: 1rem; background: #fff3cd;">
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <div>
+                            <h4 style="margin: 0; color: #856404;">${product.name}</h4>
+                            <p style="margin: 0.5rem 0; color: #856404;">
+                                المخزون الحالي: <strong>${product.stock_quantity}</strong> |
+                                الحد الأدنى: <strong>${product.min_stock_level}</strong>
+                            </p>
+                        </div>
+                        <button class="btn btn-warning" onclick="addStock(${product.id}, '${product.name}')">
+                            إضافة مخزون
+                        </button>
+                    </div>
+                </div>
+            `;
+        });
+        
+        html += '</div>';
+        container.innerHTML = html;
+        
+    } catch (error) {
+        console.error('Error loading low stock products:', error);
+        showAlert('حدث خطأ في تحميل المنتجات منخفضة المخزون', 'error');
+    }
+}
+
+// فتح مودال إضافة مخزون لمنتج محدد
+function addStock(productId, productName) {
+    document.getElementById('stock_product_id').value = productId;
+    openModal('addStockModal');
+}
+
+// فتح مودال تعديل المخزون
+function editStock(productId, productName, currentStock, minStock) {
+    document.getElementById('edit_product_id').value = productId;
+    document.getElementById('edit_product_name').value = productName;
+    document.getElementById('edit_stock_quantity').value = '';
+    document.getElementById('edit_min_stock_level').value = minStock;
+    openModal('editStockModal');
+}
+
+// فتح مودال حذف المنتج
+function deleteProduct(productId, productName) {
+    currentProductId = productId;
+    const content = document.getElementById('deleteProductContent');
+    content.innerHTML = `
+        <div style="text-align: center; padding: 1rem;">
+            <p>هل أنت متأكد من حذف المنتج:</p>
+            <h3 style="color: #dc3545; margin: 1rem 0;">"${productName}"</h3>
+            <p style="color: #6c757d;">⚠️ سيتم حذف المنتج نهائياً ولا يمكن التراجع عن هذا الإجراء</p>
+        </div>
+    `;
+    openModal('deleteProductModal');
+}
+
+// تأكيد حذف المنتج
+async function confirmDelete() {
+    if (!currentProductId) return;
+    
+    const result = await handleApiCall(() => 
+        fetch(`/api/products/${currentProductId}`, {
+            method: 'DELETE'
+        })
+    );
+    
+    if (result && result.success) {
+        showAlert('تم حذف المنتج بنجاح!');
+        closeModal('deleteProductModal');
+        setTimeout(() => {
+            window.location.reload();
+        }, 1000);
+    } else if (result) {
+        showAlert(result.message, 'error');
+    }
+}
+
+// إضافة مخزون
+document.getElementById('addStockForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    
+    const formData = new FormData(this);
+    const productId = parseInt(formData.get('product_id'));
+    const quantity = parseInt(formData.get('quantity'));
+    const minStockLevel = parseInt(formData.get('min_stock_level')) || null;
+    
+    const data = {
+        action: 'add',
+        quantity: quantity
+    };
+    
+    if (minStockLevel) {
+        data.min_stock_level = minStockLevel;
+    }
+    
+    const result = await handleApiCall(() => 
+        fetch(`/api/products/${productId}/stock`, {
+            method: 'PUT',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(data)
+        })
+    );
+    
+    if (result && result.success) {
+        showAlert('تم تحديث المخزون بنجاح!');
+        closeModal('addStockModal');
+        this.reset();
+        setTimeout(() => {
+            window.location.reload();
+        }, 1000);
+    } else if (result) {
+        showAlert(result.message, 'error');
+    }
+});
+
+// تعديل المخزون
+document.getElementById('editStockForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    
+    const productId = document.getElementById('edit_product_id').value;
+    const formData = new FormData(this);
+    const action = formData.get('action');
+    const quantity = parseInt(formData.get('quantity'));
+    const minStockLevel = parseInt(formData.get('min_stock_level'));
+    
+    const data = {
+        action: action,
+        quantity: quantity,
+        min_stock_level: minStockLevel
+    };
+    
+    const result = await handleApiCall(() => 
+        fetch(`/api/products/${productId}/stock`, {
+            method: 'PUT',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(data)
+        })
+    );
+    
+    if (result && result.success) {
+        showAlert('تم تحديث المخزون بنجاح!');
+        closeModal('editStockModal');
+        setTimeout(() => {
+            window.location.reload();
+        }, 1000);
+    } else if (result) {
+        showAlert(result.message, 'error');
+    }
+});
+
+// تحميل البيانات عند فتح الصفحة
+document.addEventListener('DOMContentLoaded', function() {
+    loadLowStockProducts();
+});
+</script>
+{% endblock %}

@@ -1,0 +1,321 @@
+{% extends "base.html" %}
+
+{% block title %}إدارة المنتجات - GlowUp Academy{% endblock %}
+
+{% block content %}
+<div class="products">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+        <h1>☕ إدارة المنتجات</h1>
+        <button class="btn" onclick="openModal('newProductModal')">➕ منتج جديد</button>
+    </div>
+
+    <!-- جدول المنتجات -->
+    <div class="card">
+        <h2>قائمة المنتجات</h2>
+        <table id="productsTable">
+            <thead>
+                <tr>
+                    <th>المنتج</th>
+                    <th>الفئة</th>
+                    <th>السعر</th>
+                    <th>المخزون</th>
+                    <th>الحد الأدنى</th>
+                    <th>الحالة</th>
+                    <th>الإجراءات</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for product in products %}
+                <tr data-product-id="{{ product.id }}">
+                    <td><strong>{{ product.name }}</strong></td>
+                    <td>
+                        <span style="padding: 0.25rem 0.5rem; border-radius: 15px; font-size: 0.8rem; 
+                                    background: #667eea; color: white;">
+                            {% if product.category == 'hot_drinks' %}مشروبات ساخنة
+                            {% elif product.category == 'cold_drinks' %}مشروبات باردة
+                            {% elif product.category == 'food' %}طعام
+                            {% elif product.category == 'desserts' %}حلويات
+                            {% else %}أخرى{% endif %}
+                        </span>
+                    </td>
+                    <td>{{ "%.2f"|format(product.price) }} ج.م</td>
+                    <td>
+                        <span style="font-weight: bold; font-size: 1.1rem; 
+                                    color: {% if product.stock_quantity <= product.min_stock_level %}#dc3545{% else %}#28a745{% endif %};">
+                            {{ product.stock_quantity }}
+                        </span>
+                    </td>
+                    <td>{{ product.min_stock_level }}</td>
+                    <td>
+                        <span style="padding: 0.25rem 0.5rem; border-radius: 15px; font-size: 0.8rem; 
+                                    background: {% if product.is_active %}#28a745{% else %}#dc3545{% endif %}; 
+                                    color: white;">
+                            {{ 'نشط' if product.is_active else 'غير نشط' }}
+                        </span>
+                    </td>
+                    <td>
+                        <div style="display: flex; gap: 0.25rem; flex-wrap: wrap;">
+                            <button class="btn" style="padding: 0.25rem 0.5rem; font-size: 0.8rem;" 
+                                    onclick="editProduct({{ product.id }}, '{{ product.name }}', {{ product.price }}, '{{ product.category }}', {{ product.stock_quantity }}, {{ product.min_stock_level }}, {{ product.is_active|lower }})">
+                                ✏️ تعديل
+                            </button>
+                            <button class="btn {{ 'btn-danger' if product.is_active else 'btn-success' }}" 
+                                    style="padding: 0.25rem 0.5rem; font-size: 0.8rem;"
+                                    onclick="toggleProduct({{ product.id }}, {{ product.is_active|lower }})">
+                                {{ 'تعطيل' if product.is_active else 'تفعيل' }}
+                            </button>
+                            <button class="btn btn-danger" style="padding: 0.25rem 0.5rem; font-size: 0.8rem;"
+                                    onclick="deleteProduct({{ product.id }}, '{{ product.name }}')">
+                                🗑️ حذف
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        
+        {% if not products %}
+        <p style="text-align: center; color: #6c757d; padding: 3rem;">
+            لا توجد منتجات مسجلة بعد. 
+            <a href="javascript:void(0)" onclick="openModal('newProductModal')" style="color: #667eea;">اضغط هنا لإضافة منتج جديد</a>
+        </p>
+        {% endif %}
+    </div>
+</div>
+
+<!-- مودال إضافة منتج جديد - معدل -->
+<div id="newProductModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2>☕ إضافة منتج جديد</h2>
+        </div>
+        <div class="modal-body">
+            <form id="productForm" class="modal-form">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="product_name">اسم المنتج *</label>
+                        <input type="text" id="product_name" name="name" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="product_price">السعر (ج.م) *</label>
+                        <input type="number" id="product_price" name="price" step="0.01" min="0" required>
+                    </div>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="product_category">الفئة *</label>
+                        <select id="product_category" name="category" required>
+                            <option value="hot_drinks">مشروبات ساخنة</option>
+                            <option value="cold_drinks">مشروبات باردة</option>
+                            <option value="food">طعام</option>
+                            <option value="desserts">حلويات</option>
+                            <option value="other">أخرى</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="product_stock">الكمية في المخزون</label>
+                        <input type="number" id="product_stock" name="stock_quantity" min="0" value="0">
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="product_min_stock">الحد الأدنى للمخزون</label>
+                    <input type="number" id="product_min_stock" name="min_stock_level" min="1" value="10">
+                </div>
+            </form>
+        </div>
+        <div class="modal-footer">
+            <button type="submit" form="productForm" class="btn">💾 حفظ المنتج</button>
+            <button type="button" class="btn btn-danger" onclick="closeModal('newProductModal')">إلغاء</button>
+        </div>
+    </div>
+</div>
+
+<!-- مودال تعديل منتج - معدل -->
+<div id="editProductModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2>✏️ تعديل المنتج</h2>
+        </div>
+        <div class="modal-body">
+            <form id="editProductForm" class="modal-form">
+                <input type="hidden" id="edit_product_id" name="product_id">
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="edit_product_name">اسم المنتج *</label>
+                        <input type="text" id="edit_product_name" name="name" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="edit_product_price">السعر (ج.م) *</label>
+                        <input type="number" id="edit_product_price" name="price" step="0.01" min="0" required>
+                    </div>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="edit_product_category">الفئة *</label>
+                        <select id="edit_product_category" name="category" required>
+                            <option value="hot_drinks">مشروبات ساخنة</option>
+                            <option value="cold_drinks">مشروبات باردة</option>
+                            <option value="food">طعام</option>
+                            <option value="desserts">حلويات</option>
+                            <option value="other">أخرى</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="edit_product_stock">الكمية في المخزون</label>
+                        <input type="number" id="edit_product_stock" name="stock_quantity" min="0">
+                    </div>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="edit_product_min_stock">الحد الأدنى للمخزون</label>
+                        <input type="number" id="edit_product_min_stock" name="min_stock_level" min="1">
+                    </div>
+                    <div class="form-group">
+                        <label style="display: flex; align-items: center; gap: 0.5rem;">
+                            <input type="checkbox" id="edit_product_active" name="is_active" value="true">
+                            المنتج نشط
+                        </label>
+                    </div>
+                </div>
+            </form>
+        </div>
+        <div class="modal-footer">
+            <button type="submit" form="editProductForm" class="btn">💾 حفظ التعديلات</button>
+            <button type="button" class="btn btn-danger" onclick="closeModal('editProductModal')">إلغاء</button>
+        </div>
+    </div>
+</div>
+
+<script>
+// إضافة منتج جديد
+document.getElementById('productForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    
+    const formData = new FormData(this);
+    const data = Object.fromEntries(formData);
+    
+    data.price = parseFloat(data.price);
+    data.stock_quantity = parseInt(data.stock_quantity) || 0;
+    data.min_stock_level = parseInt(data.min_stock_level) || 10;
+    
+    const result = await handleApiCall(() => 
+        fetch('/api/products', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(data)
+        })
+    );
+    
+    if (result && result.success) {
+        showAlert('تم إضافة المنتج بنجاح!');
+        closeModal('newProductModal');
+        this.reset();
+        setTimeout(() => {
+            window.location.reload();
+        }, 1000);
+    } else if (result) {
+        showAlert(result.message, 'error');
+    }
+});
+
+// تعديل منتج
+document.getElementById('editProductForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    
+    const productId = document.getElementById('edit_product_id').value;
+    const formData = new FormData(this);
+    const data = Object.fromEntries(formData);
+    
+    data.price = parseFloat(data.price);
+    data.stock_quantity = parseInt(data.stock_quantity) || 0;
+    data.min_stock_level = parseInt(data.min_stock_level) || 10;
+    data.is_active = document.getElementById('edit_product_active').checked;
+    
+    const result = await handleApiCall(() => 
+        fetch(`/api/products/${productId}`, {
+            method: 'PUT',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(data)
+        })
+    );
+    
+    if (result && result.success) {
+        showAlert('تم تحديث المنتج بنجاح!');
+        closeModal('editProductModal');
+        setTimeout(() => {
+            window.location.reload();
+        }, 1000);
+    } else if (result) {
+        showAlert(result.message, 'error');
+    }
+});
+
+// فتح مودال التعديل
+function editProduct(id, name, price, category, stock, minStock, isActive) {
+    document.getElementById('edit_product_id').value = id;
+    document.getElementById('edit_product_name').value = name;
+    document.getElementById('edit_product_price').value = price;
+    document.getElementById('edit_product_category').value = category;
+    document.getElementById('edit_product_stock').value = stock;
+    document.getElementById('edit_product_min_stock').value = minStock;
+    document.getElementById('edit_product_active').checked = isActive;
+    
+    openModal('editProductModal');
+}
+
+// تفعيل/تعطيل المنتج
+async function toggleProduct(productId, isActive) {
+    const action = isActive ? 'تعطيل' : 'تفعيل';
+    
+    if (!confirm(`هل أنت متأكد من ${action} هذا المنتج؟`)) return;
+    
+    const result = await handleApiCall(() => 
+        fetch(`/api/products/${productId}/toggle`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            }
+        })
+    );
+    
+    if (result && result.success) {
+        showAlert(`تم ${action} المنتج بنجاح!`);
+        setTimeout(() => {
+            window.location.reload();
+        }, 1000);
+    } else if (result) {
+        showAlert(result.message, 'error');
+    }
+}
+
+// حذف منتج
+async function deleteProduct(productId, productName) {
+    if (!confirm(`هل أنت متأكد من حذف المنتج "${productName}"؟`)) return;
+    
+    const result = await handleApiCall(() => 
+        fetch(`/api/products/${productId}`, {
+            method: 'DELETE'
+        })
+    );
+    
+    if (result && result.success) {
+        showAlert('تم حذف المنتج بنجاح!');
+        setTimeout(() => {
+            window.location.reload();
+        }, 1000);
+    } else if (result) {
+        showAlert(result.message, 'error');
+    }
+}
+</script>
+{% endblock %}

@@ -1,0 +1,263 @@
+{% extends "base.html" %}
+
+{% block title %}إدارة المستخدمين - GlowUp Academy{% endblock %}
+
+{% block content %}
+<div class="users">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+        <h1>👨‍💼 إدارة المستخدمين</h1>
+        <button class="btn" onclick="openModal('newUserModal')">➕ مستخدم جديد</button>
+    </div>
+
+    <!-- جدول المستخدمين -->
+    <div class="card">
+        <h2>قائمة المستخدمين</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>اسم المستخدم</th>
+                    <th>الدور</th>
+                    <th>الحالة</th>
+                    <th>تاريخ الإنشاء</th>
+                    <th>الإجراءات</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for user in users %}
+                <tr>
+                    <td><strong>{{ user.username }}</strong></td>
+                    <td>
+                        <span style="padding: 0.25rem 0.5rem; border-radius: 15px; font-size: 0.8rem; 
+                                    background: {% if user.role == 'admin' %}#dc3545{% elif user.role == 'manager' %}#ffc107{% else %}#17a2b8{% endif %}; 
+                                    color: {% if user.role == 'manager' %}#212529{% else %}white{% endif %};">
+                            {% if user.role == 'admin' %}مدير نظام
+                            {% elif user.role == 'manager' %}مدير
+                            {% else %}كاشير{% endif %}
+                        </span>
+                    </td>
+                    <td>
+                        <span style="padding: 0.25rem 0.5rem; border-radius: 15px; font-size: 0.8rem; 
+                                    background: {% if user.is_active %}#28a745{% else %}#dc3545{% endif %}; 
+                                    color: white;">
+                            {{ 'نشط' if user.is_active else 'غير نشط' }}
+                        </span>
+                    </td>
+                    <td>{{ user.created_at.strftime('%Y-%m-%d') if user.created_at else 'N/A' }}</td>
+                    <td>
+                        <div style="display: flex; gap: 0.25rem; flex-wrap: wrap;">
+                            <button type="button" class="btn" style="padding: 0.25rem 0.5rem; font-size: 0.8rem;" 
+                                    onclick="editUser({{ user.id }}, '{{ user.username }}', '{{ user.role }}', {{ user.is_active|lower }})">
+                                ✏️ تعديل
+                            </button>
+                            {% if user.username != 'admin' %}
+                            <button class="btn btn-danger" style="padding: 0.25rem 0.5rem; font-size: 0.8rem;"
+                                    onclick="deleteUser({{ user.id }}, '{{ user.username }}')">
+                                🗑️ حذف
+                            </button>
+                            {% endif %}
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        
+        {% if not users %}
+        <p style="text-align: center; color: #6c757d; padding: 3rem;">
+            لا توجد مستخدمين مسجلين بعد. 
+            <a href="javascript:void(0)" onclick="openModal('newUserModal')" style="color: #667eea;">اضغط هنا لإضافة مستخدم جديد</a>
+        </p>
+        {% endif %}
+    </div>
+</div>
+
+<!-- مودال إضافة مستخدم جديد - معدل -->
+<div id="newUserModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2>👨‍💼 إضافة مستخدم جديد</h2>
+        </div>
+        <div class="modal-body">
+            <form id="userForm" class="modal-form">
+                <div class="form-group">
+                    <label for="username">اسم المستخدم *</label>
+                    <input type="text" id="username" name="username" required>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="password">كلمة المرور *</label>
+                        <input type="password" id="password" name="password" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="confirm_password">تأكيد كلمة المرور *</label>
+                        <input type="password" id="confirm_password" name="confirm_password" required>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="role">الدور *</label>
+                    <select id="role" name="role" required>
+                        <option value="cashier">كاشير</option>
+                        <option value="manager">مدير</option>
+                        <option value="admin">مدير نظام</option>
+                    </select>
+                </div>
+            </form>
+        </div>
+        <div class="modal-footer">
+            <button type="submit" form="userForm" class="btn">💾 حفظ المستخدم</button>
+            <button type="button" class="btn btn-danger" onclick="closeModal('newUserModal')">إلغاء</button>
+        </div>
+    </div>
+</div>
+
+<!-- مودال تعديل مستخدم - معدل -->
+<div id="editUserModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2>✏️ تعديل المستخدم</h2>
+        </div>
+        <div class="modal-body">
+            <form id="editUserForm" class="modal-form">
+                <input type="hidden" id="edit_user_id" name="user_id">
+                
+                <div class="form-group">
+                    <label for="edit_username">اسم المستخدم</label>
+                    <input type="text" id="edit_username" name="username" readonly style="background: #f8f9fa;">
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="edit_role">الدور *</label>
+                        <select id="edit_role" name="role" required>
+                            <option value="cashier">كاشير</option>
+                            <option value="manager">مدير</option>
+                            <option value="admin">مدير نظام</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label style="display: flex; align-items: center; gap: 0.5rem;">
+                            <input type="checkbox" id="edit_is_active" name="is_active" value="true">
+                            المستخدم نشط
+                        </label>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="edit_password">كلمة المرور الجديدة (اتركها فارغة للحفاظ على كلمة المرور الحالية)</label>
+                    <input type="password" id="edit_password" name="password">
+                </div>
+            </form>
+        </div>
+        <div class="modal-footer">
+            <button type="submit" form="editUserForm" class="btn">💾 حفظ التعديلات</button>
+            <button type="button" class="btn btn-danger" onclick="closeModal('editUserModal')">إلغاء</button>
+        </div>
+    </div>
+</div>
+
+<script>
+// إضافة مستخدم جديد
+document.getElementById('userForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    
+    const password = document.getElementById('password').value;
+    const confirmPassword = document.getElementById('confirm_password').value;
+    
+    if (password !== confirmPassword) {
+        showAlert('كلمتا المرور غير متطابقتين', 'error');
+        return;
+    }
+    
+    const formData = new FormData(this);
+    const data = Object.fromEntries(formData);
+    
+    const result = await handleApiCall(() => 
+        fetch('/api/users', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(data)
+        })
+    );
+    
+    if (result && result.success) {
+        showAlert('تم إضافة المستخدم بنجاح!');
+        closeModal('newUserModal');
+        this.reset();
+        setTimeout(() => {
+            window.location.reload();
+        }, 1000);
+    } else if (result) {
+        showAlert(result.message, 'error');
+    }
+});
+
+// تعديل مستخدم
+document.getElementById('editUserForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    
+    const userId = document.getElementById('edit_user_id').value;
+    const formData = new FormData(this);
+    const data = Object.fromEntries(formData);
+    
+    if (!data.password) {
+        delete data.password;
+    }
+    
+    data.is_active = document.getElementById('edit_is_active').checked;
+    
+    const result = await handleApiCall(() => 
+        fetch(`/api/users/${userId}`, {
+            method: 'PUT',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(data)
+        })
+    );
+    
+    if (result && result.success) {
+        showAlert('تم تحديث بيانات المستخدم بنجاح!');
+        closeModal('editUserModal');
+        setTimeout(() => {
+            window.location.reload();
+        }, 1000);
+    } else if (result) {
+        showAlert(result.message, 'error');
+    }
+});
+
+// فتح مودال التعديل
+function editUser(id, username, role, isActive) {
+    document.getElementById('edit_user_id').value = id;
+    document.getElementById('edit_username').value = username;
+    document.getElementById('edit_role').value = role;
+    document.getElementById('edit_is_active').checked = isActive;
+    document.getElementById('edit_password').value = '';
+    openModal('editUserModal');
+}
+
+// حذف مستخدم
+async function deleteUser(userId, username) {
+    if (!confirm(`هل أنت متأكد من حذف المستخدم "${username}"؟`)) return;
+    
+    const result = await handleApiCall(() => 
+        fetch(`/api/users/${userId}`, {
+            method: 'DELETE'
+        })
+    );
+    
+    if (result && result.success) {
+        showAlert('تم حذف المستخدم بنجاح!');
+        setTimeout(() => {
+            window.location.reload();
+        }, 1000);
+    } else if (result) {
+        showAlert(result.message, 'error');
+    }
+}
+</script>
+{% endblock %}

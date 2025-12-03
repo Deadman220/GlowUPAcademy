@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="ar">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>تسجيل الدخول - GlowUp Academy</title>
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        .login-container {
+            width: 100%;
+            max-width: 450px;
+            animation: fadeIn 0.5s ease-in-out;
+        }
+        
+        .login-card {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.15);
+            overflow: hidden;
+            border: none;
+        }
+        
+        .login-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 2rem;
+            text-align: center;
+            border-bottom: 5px solid rgba(255,255,255,0.2);
+        }
+        
+        .login-body {
+            padding: 2.5rem;
+        }
+        
+        .login-footer {
+            background: #f8f9fa;
+            padding: 1.5rem;
+            text-align: center;
+            border-top: 1px solid #eee;
+            border-radius: 0 0 20px 20px;
+        }
+        
+        .brand-logo {
+            font-size: 2.5rem;
+            margin-bottom: 1rem;
+            animation: bounce 2s infinite;
+        }
+        
+        .brand-name {
+            font-size: 1.8rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+        
+        .brand-tagline {
+            font-size: 0.9rem;
+            opacity: 0.9;
+        }
+        
+        .form-control {
+            padding: 0.75rem 1rem;
+            border: 2px solid #e1e5e9;
+            border-radius: 10px;
+            font-size: 1rem;
+            transition: all 0.3s;
+        }
+        
+        .form-control:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 0.25rem rgba(102, 126, 234, 0.25);
+        }
+        
+        .form-label {
+            font-weight: 600;
+            color: #495057;
+            margin-bottom: 0.5rem;
+        }
+        
+        .btn-login {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 0.85rem;
+            border-radius: 10px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            width: 100%;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+        
+        .btn-login:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+        
+        .demo-accounts {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 1rem;
+            margin-top: 1.5rem;
+            border: 2px dashed #dee2e6;
+        }
+        
+        .demo-header {
+            color: #667eea;
+            font-weight: 600;
+            margin-bottom: 0.75rem;
+            text-align: center;
+        }
+        
+        .demo-account {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.5rem 0.75rem;
+            margin-bottom: 0.5rem;
+            background: white;
+            border-radius: 8px;
+            border: 1px solid #e9ecef;
+        }
+        
+        .demo-account:last-child {
+            margin-bottom: 0;
+        }
+        
+        .account-role {
+            font-weight: 600;
+            color: #495057;
+        }
+        
+        .account-credentials {
+            direction: ltr;
+            font-family: 'Courier New', monospace;
+            color: #28a745;
+            font-weight: 600;
+        }
+        
+        .alert-custom {
+            border-radius: 10px;
+            border: none;
+            padding: 1rem 1.25rem;
+            margin-bottom: 1.5rem;
+        }
+        
+        .alert-error {
+            background: linear-gradient(135deg, #f8d7da 0%, #f5c6cb 100%);
+            color: #721c24;
+            border-left: 5px solid #dc3545;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+        
+        @media (max-width: 576px) {
+            .login-body {
+                padding: 1.5rem;
+            }
+            
+            .login-header {
+                padding: 1.5rem;
+            }
+            
+            .brand-name {
+                font-size: 1.5rem;
+            }
+        }
+        
+        /* تخصيصات للغة العربية */
+        .rtl-text {
+            direction: rtl;
+        }
+        
+        .ltr-text {
+            direction: ltr;
+        }
+        
+        /* تأثيرات إضافية */
+        .pulse {
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+        
+        .developer-info {
+            margin-top: 1rem;
+            padding-top: 1rem;
+            border-top: 1px solid #dee2e6;
+            color: #6c757d;
+            font-size: 0.85rem;
+        }
+        
+        .developer-name {
+            color: #667eea;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+    <div class="login-container">
+        <div class="login-card">
+            <!-- رأس صفحة الدخول -->
+            <div class="login-header">
+                <div class="brand-logo">
+                    🎯
+                </div>
+                <div class="brand-name">
+                    GlowUp Academy
+                </div>
+                <div class="brand-tagline">
+                    نظام إدارة مساحات العمل المتكامل
+                </div>
+            </div>
+            
+            <!-- جسم صفحة الدخول -->
+            <div class="login-body">
+                {% if error %}
+                <div class="alert alert-error alert-custom">
+                    <i class="fas fa-exclamation-circle me-2"></i>
+                    {{ error }}
+                </div>
+                {% endif %}
+                
+                <form method="POST">
+                    <div class="mb-4">
+                        <label for="username" class="form-label">
+                            <i class="fas fa-user me-2"></i>اسم المستخدم
+                        </label>
+                        <input type="text" 
+                               class="form-control" 
+                               id="username" 
+                               name="username" 
+                               required 
+                               autofocus
+                               placeholder="أدخل اسم المستخدم">
+                    </div>
+                    
+                    <div class="mb-4">
+                        <label for="password" class="form-label">
+                            <i class="fas fa-lock me-2"></i>كلمة المرور
+                        </label>
+                        <input type="password" 
+                               class="form-control" 
+                               id="password" 
+                               name="password" 
+                               required
+                               placeholder="أدخل كلمة المرور">
+                    </div>
+                    
+                    <div class="mb-3">
+                        <button type="submit" class="btn-login pulse">
+                            <i class="fas fa-sign-in-alt"></i>
+                            تسجيل الدخول
+                        </button>
+                    </div>
+                </form>
+                
+                <!-- حسابات تجريبية -->
+                <div class="demo-accounts">
+                    <div class="demo-header">
+                        <i class="fas fa-info-circle me-2"></i>
+                        حسابات تجريبية للاختبار
+                    </div>
+                    <div class="demo-account">
+                        <span class="account-role">
+                            <i class="fas fa-crown me-2"></i>مدير النظام
+                        </span>
+                        <span class="account-credentials">
+                            admin / admin123
+                        </span>
+                    </div>
+                    <div class="demo-account">
+                        <span class="account-role">
+                            <i class="fas fa-user-tie me-2"></i>كاشير
+                        </span>
+                        <span class="account-credentials">
+                            cashier / cashier123
+                        </span>
+                    </div>
+                </div>
+                
+                <!-- معلومات المطور -->
+                <div class="developer-info text-center">
+                    <div class="developer-name">
+                        د. خالد أبو العينين
+                    </div>
+                    <div>
+                        <i class="fas fa-envelope me-1"></i>
+                        SmileHouseDentalclinic90@gmail.com
+                    </div>
+                </div>
+            </div>
+            
+            <!-- تذييل صفحة الدخول -->
+            <div class="login-footer">
+                <div class="text-muted">
+                    <i class="fas fa-copyright me-1"></i>
+                    2024 GlowUp Academy - جميع الحقوق محفوظة
+                </div>
+                <div class="mt-2" style="font-size: 0.8rem; color: #6c757d;">
+                    النسخة 9.0 | نظام إدارة مساحات العمل والدراسة
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Bootstrap JS Bundle -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <script>
+        // تأثيرات تفاعلية بسيطة
+        document.addEventListener('DOMContentLoaded', function() {
+            // إضافة تأثيرات للحقول
+            const inputs = document.querySelectorAll('.form-control');
+            inputs.forEach(input => {
+                input.addEventListener('focus', function() {
+                    this.parentElement.classList.add('text-primary');
+                });
+                
+                input.addEventListener('blur', function() {
+                    this.parentElement.classList.remove('text-primary');
+                });
+            });
+            
+            // عرض رسالة ترحيب
+            setTimeout(() => {
+                const loginCard = document.querySelector('.login-card');
+                loginCard.style.transform = 'scale(1.02)';
+                setTimeout(() => {
+                    loginCard.style.transform = 'scale(1)';
+                }, 300);
+            }, 1000);
+            
+            // إضافة تأثيرات للأزرار
+            const loginBtn = document.querySelector('.btn-login');
+            loginBtn.addEventListener('mouseenter', function() {
+                this.style.transform = 'translateY(-3px) scale(1.05)';
+            });
+            
+            loginBtn.addEventListener('mouseleave', function() {
+                this.style.transform = 'translateY(0) scale(1)';
+            });
+            
+            // التحقق من النموذج قبل الإرسال
+            const form = document.querySelector('form');
+            form.addEventListener('submit', function(e) {
+                const username = document.getElementById('username').value.trim();
+                const password = document.getElementById('password').value.trim();
+                
+                if (!username || !password) {
+                    e.preventDefault();
+                    alert('⚠️ يرجى ملء جميع الحقول المطلوبة');
+                }
+            });
+            
+            // تحسين الوصول
+            document.getElementById('username').focus();
+            
+            // إضافة رسالة تحميل
+            form.addEventListener('submit', function() {
+                loginBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> جاري تسجيل الدخول...';
+                loginBtn.disabled = true;
+            });
+        });
+        
+        // دالة لعرض التوقيت الحالي
+        function updateCurrentTime() {
+            const now = new Date();
+            const timeString = now.toLocaleTimeString('ar-EG', {
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit'
+            });
+            
+            const timeElement = document.querySelector('.current-time');
+            if (timeElement) {
+                timeElement.textContent = timeString;
+            }
+        }
+        
+        // تحديث الوقت كل ثانية
+        setInterval(updateCurrentTime, 1000);
+        updateCurrentTime();
+    </script>
+</body>
+</html>

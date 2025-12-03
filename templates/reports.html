@@ -1,0 +1,1475 @@
+{% extends "base.html" %}
+
+{% block title %}التقارير والإحصائيات - GlowUp Academy{% endblock %}
+
+{% block content %}
+<div class="reports">
+    <div class="flex justify-between items-center mb-4">
+        <h1>📊 التقارير والإحصائيات</h1>
+        <div class="flex gap-1">
+            <button class="btn btn-success" onclick="exportReport('daily')">📥 تصدير تقرير يومي</button>
+            <button class="btn btn-warning" onclick="exportReport('monthly')">📥 تصدير تقرير شهري</button>
+            <button class="btn btn-danger" onclick="backupDatabase()">💾 نسخ احتياطي</button>
+        </div>
+    </div>
+
+    <!-- فلاتر التقارير -->
+    <div class="card">
+        <h2>🔍 تصفية التقارير</h2>
+        <div class="grid-2">
+            <div class="form-group">
+                <label for="report_type">نوع التقرير</label>
+                <select id="report_type" onchange="updateReport()">
+                    <option value="daily">تقرير يومي</option>
+                    <option value="weekly">تقرير أسبوعي</option>
+                    <option value="monthly">تقرير شهري</option>
+                    <option value="custom">فترة مخصصة</option>
+                </select>
+            </div>
+            <div class="form-group" id="custom_date_range" style="display: none;">
+                <label for="date_range">الفترة الزمنية</label>
+                <div class="flex gap-1">
+                    <input type="date" id="start_date" class="flex-1">
+                    <input type="date" id="end_date" class="flex-1">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- تقرير الجلسات المتقدم مع إضافة أزرار التعديل والحذف والطباعة -->
+    <div class="card">
+        <h2>📋 تقرير الجلسات المتقدم</h2>
+        <div class="grid-2">
+            <div class="form-group">
+                <label for="session_report_type">نوع التقرير</label>
+                <select id="session_report_type" onchange="toggleSessionDateRange()">
+                    <option value="all">جميع الجلسات</option>
+                    <option value="daily">جلسات اليوم</option>
+                    <option value="custom">فترة مخصصة</option>
+                </select>
+            </div>
+            <div class="form-group" id="session_date_range" style="display: none;">
+                <label for="session_start_date">الفترة الزمنية</label>
+                <div class="flex gap-1">
+                    <input type="date" id="session_start_date" class="flex-1">
+                    <input type="date" id="session_end_date" class="flex-1">
+                </div>
+            </div>
+        </div>
+        <button class="btn" onclick="loadSessionReport()" style="margin-top: 1rem;">🔍 عرض التقرير</button>
+        
+        <div id="session_report_results" style="margin-top: 1rem;">
+            <!-- سيتم ملؤها بالجافاسكريبت -->
+        </div>
+    </div>
+
+    <!-- إحصائيات سريعة -->
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-number" id="total_revenue">0جنيه</div>
+            <div class="stat-label">💰 إجمالي الإيرادات</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-number" id="total_sessions">0</div>
+            <div class="stat-label">💼 إجمالي الجلسات</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-number" id="total_customers">0</div>
+            <div class="stat-label">👥 إجمالي العملاء</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-number" id="avg_session_time">0</div>
+            <div class="stat-label">⏱️ متوسط مدة الجلسة</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-number" id="active_memberships">0</div>
+            <div class="stat-label">🎫 الباقات النشطة</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-number" id="membership_usage">0ساعة</div>
+            <div class="stat-label">⏰ استخدام الباقات</div>
+        </div>
+    </div>
+
+    <div class="grid-2">
+        <!-- أفضل العملاء -->
+        <div class="card">
+            <h2>🏆 أفضل 5 عملاء</h2>
+            <table id="top_customers">
+                <thead>
+                    <tr>
+                        <th>العميل</th>
+                        <th>الساعات</th>
+                        <th>الإيرادات</th>
+                        <th>النقاط</th>
+                        <th>الباقة</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <!-- سيتم ملؤها بالجافاسكريبت -->
+                </tbody>
+            </table>
+        </div>
+
+        <!-- أكثر الغرب استخداماً -->
+        <div class="card">
+            <h2>🏢 أكثر الغرف استخداماً</h2>
+            <table id="top_rooms">
+                <thead>
+                    <tr>
+                        <th>الغرفة</th>
+                        <th>عدد الجلسات</th>
+                        <th>الإيرادات</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <!-- سيتم ملؤها بالجافاسكريبت -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- تقرير المبيعات -->
+    <div class="card">
+        <h2>📈 تقرير المبيعات</h2>
+        <div class="flex gap-2">
+            <div style="flex: 2;">
+                <canvas id="revenueChart" width="400" height="200"></canvas>
+            </div>
+            <div style="flex: 1;">
+                <h3>أكثر المنتجات مبيعاً</h3>
+                <table id="top_products">
+                    <thead>
+                        <tr>
+                            <th>المنتج</th>
+                            <th>الكمية</th>
+                            <th>الإيرادات</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- سيتم ملؤها بالجافاسكريبت -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- تقرير الباقات - معدل ليظهر مثل صفحة الجلسات -->
+    <div class="card">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+            <h2>🎫 تقرير الباقات</h2>
+            <button class="btn" onclick="loadMembershipReport()">🔄 تحديث</button>
+        </div>
+        
+        <div id="membership_report_results">
+            <!-- سيتم ملؤها بالجافاسكريبت -->
+        </div>
+    </div>
+
+    <!-- تقرير استخدام الباقات -->
+    <div class="card">
+        <h2>⏰ تقرير استخدام الباقات</h2>
+        <div class="grid-2">
+            <div>
+                <canvas id="membershipUsageChart" width="400" height="200"></canvas>
+            </div>
+            <div>
+                <h3>تفاصيل الاستخدام</h3>
+                <div id="membership_usage_details">
+                    <!-- سيتم ملؤها بالجافاسكريبت -->
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- مودال تعديل وقت الجلسة -->
+<div id="editSessionModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2>⏰ تعديل وقت الجلسة</h2>
+            <button class="modal-close" onclick="closeModal('editSessionModal')">×</button>
+        </div>
+        <div class="modal-body">
+            <div class="modal-form">
+                <input type="hidden" id="edit_session_id">
+                <div class="form-group">
+                    <label for="edit_session_start_time">وقت البدء</label>
+                    <input type="datetime-local" id="edit_session_start_time" class="form-control">
+                </div>
+                <div class="form-group">
+                    <label for="edit_session_end_time">وقت الانتهاء</label>
+                    <input type="datetime-local" id="edit_session_end_time" class="form-control">
+                </div>
+                <div class="form-group">
+                    <label for="edit_session_status">حالة الجلسة</label>
+                    <select id="edit_session_status" class="form-control">
+                        <option value="active">نشطة</option>
+                        <option value="completed">منتهية</option>
+                    </select>
+                </div>
+                <div id="edit_session_info" style="background: #f8f9fa; padding: 1rem; border-radius: 8px; margin-bottom: 1rem;">
+                    <strong>معلومات الجلسة:</strong>
+                    <div id="session_details_display"></div>
+                </div>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-secondary" onclick="closeModal('editSessionModal')">إلغاء</button>
+            <button class="btn btn-success" onclick="saveSessionTime()">💾 حفظ التعديلات</button>
+        </div>
+    </div>
+</div>
+
+<!-- مودال عرض تفاصيل الجلسة -->
+<div id="sessionDetailsModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2>👁️ تفاصيل الجلسة</h2>
+            <button class="modal-close" onclick="closeModal('sessionDetailsModal')">×</button>
+        </div>
+        <div class="modal-body">
+            <div id="session_details_content">
+                <!-- سيتم ملؤها بالجافاسكريبت -->
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-secondary" onclick="closeModal('sessionDetailsModal')">إغلاق</button>
+            <button class="btn btn-info" onclick="printSessionReceipt()">🖨️ طباعة الفاتورة</button>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+let revenueChart, membershipChart, membershipUsageChart;
+let currentSessionId = null;
+
+// نظام التزامن بين الصفحات
+function setupSessionSync() {
+    // الاستماع لتحديثات الجلسات من التبويبات الأخرى
+    window.addEventListener('storage', function(e) {
+        if (e.key === 'session_updated') {
+            console.log('📢 تم تحديث الجلسات من تبويب آخر');
+            showAlert('تم تحديث بيانات الجلسات تلقائياً', 'info');
+            setTimeout(() => {
+                window.location.reload();
+            }, 1500);
+        }
+        
+        if (e.key === 'membership_updated') {
+            console.log('📢 تم تحديث الباقات من تبويب آخر');
+            showAlert('تم تحديث بيانات الباقات تلقائياً', 'info');
+            setTimeout(() => {
+                window.location.reload();
+            }, 1500);
+        }
+    });
+}
+
+// إرسال إشعار تحديث عند تعديل الجلسة
+function notifySessionUpdate() {
+    if (typeof(Storage) !== "undefined") {
+        localStorage.setItem('session_updated', Date.now().toString());
+    }
+}
+
+// إرسال إشعار تحديث عند تعديل الباقة
+function notifyMembershipUpdate() {
+    if (typeof(Storage) !== "undefined") {
+        localStorage.setItem('membership_updated', Date.now().toString());
+    }
+}
+
+// تحديث التقارير تلقائياً
+async function refreshReports() {
+    try {
+        console.log('🔄 جاري تحديث التقارير...');
+        
+        // تحديث التقرير الرئيسي
+        await updateReport();
+        
+        // تحديث تقرير الجلسات إذا كان مفتوحاً
+        const sessionReportContainer = document.getElementById('session_report_results');
+        if (sessionReportContainer && sessionReportContainer.children.length > 0) {
+            await loadSessionReport();
+        }
+
+        // تحديث تقرير الباقات إذا كان مفتوحاً
+        const membershipReportContainer = document.getElementById('membership_report_results');
+        if (membershipReportContainer && membershipReportContainer.children.length > 0) {
+            await loadMembershipReport();
+        }
+        
+        console.log('✅ تم تحديث التقارير');
+    } catch (error) {
+        console.error('❌ خطأ في تحديث التقارير:', error);
+    }
+}
+
+// تحديث جميع الإحصائيات
+async function refreshAllStats() {
+    try {
+        const response = await fetch('/api/refresh-all-stats', {
+            method: 'POST'
+        });
+        
+        if (response.ok) {
+            const result = await response.json();
+            if (result.success) {
+                showAlert('تم تحديث جميع الإحصائيات بنجاح', 'success');
+                await refreshReports();
+            }
+        }
+    } catch (error) {
+        console.error('❌ خطأ في تحديث الإحصائيات:', error);
+    }
+}
+
+// تحديث بيانات الباقات بعد أي تعديل على الجلسات
+async function refreshMembershipData() {
+    try {
+        console.log('🔄 جاري تحديث بيانات الباقات...');
+        
+        // تحديث تقرير الباقات
+        await loadMembershipReport();
+        
+        // تحديث إحصائيات الباقات في الصفحة الرئيسية
+        const statsResponse = await fetch('/api/realtime-stats');
+        if (statsResponse.ok) {
+            const statsResult = await statsResponse.json();
+            if (statsResult.success) {
+                document.getElementById('active_memberships').textContent = statsResult.stats.active_memberships;
+                document.getElementById('membership_usage').textContent = 'جارٍ التحديث...';
+                
+                // تحديث بعد فترة قصيرة للتأكد من دقة البيانات
+                setTimeout(async () => {
+                    await updateReport();
+                }, 1000);
+            }
+        }
+        
+        console.log('✅ تم تحديث بيانات الباقات');
+    } catch (error) {
+        console.error('❌ خطأ في تحديث بيانات الباقات:', error);
+    }
+}
+
+// تحديث تلقائي كل دقيقة
+setInterval(refreshReports, 60000);
+
+// تحديث تلقائي لبيانات الباقات كل 30 ثانية
+setInterval(refreshMembershipData, 30000);
+
+// تحديث عند تحميل الصفحة
+document.addEventListener('DOMContentLoaded', function() {
+    // تحديث بعد 3 ثوانٍ من تحميل الصفحة
+    setTimeout(refreshReports, 3000);
+    // تحديث بيانات الباقات بعد 5 ثوانٍ من تحميل الصفحة
+    setTimeout(refreshMembershipData, 5000);
+    // تحميل تقرير الباقات عند فتح الصفحة
+    loadMembershipReport();
+    
+    // إضافة زر التحديث اليدوي
+    addRefreshButton();
+    
+    // إعداد المستمعين للأحداث
+    setupEventListeners();
+    
+    // إعداد نظام التزامن
+    setupSessionSync();
+});
+
+// إضافة زر تحديث يدوي
+function addRefreshButton() {
+    const header = document.querySelector('.reports .flex.justify-between');
+    if (header && !document.querySelector('#manual-refresh-btn')) {
+        const refreshBtn = document.createElement('button');
+        refreshBtn.id = 'manual-refresh-btn';
+        refreshBtn.className = 'btn btn-info';
+        refreshBtn.innerHTML = '🔄 تحديث الإحصائيات';
+        refreshBtn.onclick = refreshAllStats;
+        header.appendChild(refreshBtn);
+    }
+}
+
+// إعداد المستمعين للأحداث
+function setupEventListeners() {
+    // إظهار/إخفاء اختيار التاريخ المخصص
+    document.getElementById('report_type').addEventListener('change', function() {
+        const customRange = document.getElementById('custom_date_range');
+        customRange.style.display = this.value === 'custom' ? 'block' : 'none';
+    });
+}
+
+// إظهار/إخفاء اختيار التاريخ للجلسات
+function toggleSessionDateRange() {
+    const reportType = document.getElementById('session_report_type').value;
+    const dateRange = document.getElementById('session_date_range');
+    dateRange.style.display = reportType === 'custom' ? 'block' : 'none';
+}
+
+// تحميل تقرير الجلسات مع إضافة أزرار التعديل والحذف والطباعة
+async function loadSessionReport() {
+    const reportType = document.getElementById('session_report_type').value;
+    const startDate = document.getElementById('session_start_date').value;
+    const endDate = document.getElementById('session_end_date').value;
+    
+    try {
+        const response = await fetch('/api/advanced-reports', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                report_type: reportType,
+                start_date: startDate,
+                end_date: endDate
+            })
+        });
+        
+        if (!response.ok) {
+            throw new Error(`خطأ في الخادم: ${response.status}`);
+        }
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            displaySessionReport(result.sessions);
+        } else {
+            showAlert(result.message || 'حدث خطأ في تحميل التقرير', 'error');
+        }
+    } catch (error) {
+        console.error('Error loading session report:', error);
+        showAlert('حدث خطأ في تحميل التقرير: ' + error.message, 'error');
+    }
+}
+
+// عرض تقرير الجلسات مع أزرار التعديل والحذف والطباعة
+function displaySessionReport(sessions) {
+    const container = document.getElementById('session_report_results');
+    
+    if (!sessions || sessions.length === 0) {
+        container.innerHTML = '<p style="text-align: center; color: #6c757d; padding: 2rem;">لا توجد جلسات</p>';
+        return;
+    }
+    
+    let html = `
+        <div style="overflow-x: auto;">
+            <table style="width: 100%; margin-top: 1rem;">
+                <thead>
+                    <tr>
+                        <th>رقم الجلسة</th>
+                        <th>العميل</th>
+                        <th>الغرفة</th>
+                        <th>وقت البدء</th>
+                        <th>وقت الانتهاء</th>
+                        <th>المدة</th>
+                        <th>المبلغ</th>
+                        <th>ساعات الباقة</th>
+                        <th>الحالة</th>
+                        <th>الإجراءات</th>
+                    </tr>
+                </thead>
+                <tbody>
+    `;
+    
+    sessions.forEach(session => {
+        const membershipHours = session.used_free_hours || 0;
+        const canEdit = session.status === 'active' || session.status === 'completed';
+        
+        html += `
+            <tr>
+                <td>#${session.id}</td>
+                <td>${session.customer_name}</td>
+                <td>${session.room_name}</td>
+                <td>${session.start_time}</td>
+                <td>${session.end_time}</td>
+                <td>${session.total_hours} س</td>
+                <td>${Math.ceil(session.total_amount)} ج.م</td>
+                <td>${membershipHours > 0 ? `<span style="color: #28a745;">${Math.ceil(membershipHours)} س</span>` : '-'}</td>
+                <td>
+                    <span style="padding: 0.25rem 0.5rem; border-radius: 15px; font-size: 0.8rem; 
+                                background: ${session.status === 'active' ? '#28a745' : '#6c757d'}; 
+                                color: white;">
+                        ${session.status === 'active' ? 'نشطة' : 'منتهية'}
+                    </span>
+                </td>
+                <td>
+                    <div style="display: flex; gap: 0.25rem; flex-wrap: wrap;">
+        `;
+        
+        if (canEdit) {
+            html += `
+                <button class="btn btn-sm btn-warning" onclick="editSessionFromReport(${session.id})" title="تعديل الوقت">
+                    ⏰ وقت
+                </button>
+            `;
+        }
+        
+        if (session.status === 'completed') {
+            html += `
+                <button class="btn btn-sm btn-info" onclick="viewSessionDetails(${session.id})" title="عرض التفاصيل">
+                    👁️ تفاصيل
+                </button>
+                <button class="btn btn-sm btn-success" onclick="printSessionReceiptFromReport(${session.id})" title="طباعة الفاتورة">
+                    🧾 طباعة
+                </button>
+            `;
+        }
+        
+        // إضافة زر الحذف للمديرين فقط
+        const currentUserRole = '{{ current_user.role if current_user else "" }}';
+        if (currentUserRole === 'admin' || currentUserRole === 'manager') {
+            html += `
+                <button class="btn btn-sm btn-danger" onclick="deleteSessionFromReport(${session.id})" title="حذف الجلسة">
+                    🗑️ حذف
+                </button>
+            `;
+        }
+        
+        html += `
+                    </div>
+                </td>
+            </tr>
+        `;
+    });
+    
+    html += `
+                </tbody>
+            </table>
+        </div>
+    `;
+    
+    container.innerHTML = html;
+}
+
+// طباعة فاتورة الجلسة من صفحة التقارير
+async function printSessionReceiptFromReport(sessionId) {
+    try {
+        const result = await handleApiCall(() => 
+            fetch(`/api/sessions/${sessionId}/print-receipt`, {
+                method: 'POST'
+            })
+        );
+        
+        if (result && result.success) {
+            showAlert('تم تحضير الفاتورة للطباعة!', 'success');
+            
+            // عرض الفاتورة في نافذة منبثقة للطباعة
+            const receipt = result.receipt;
+            let receiptHtml = `
+                <div style="font-family: 'Courier New', monospace; text-align: center; max-width: 300px; padding: 20px;">
+                    <h3 style="margin-bottom: 10px;">فاتورة GlowUp Academy</h3>
+                    <hr style="margin: 10px 0;">
+                    <p style="margin: 5px 0;"><strong>رقم الجلسة:</strong> #${receipt.session_id}</p>
+                    <p style="margin: 5px 0;"><strong>العميل:</strong> ${receipt.customer_name}</p>
+                    <p style="margin: 5px 0;"><strong>الغرفة:</strong> ${receipt.room_name}</p>
+                    <p style="margin: 5px 0;"><strong>وقت البدء:</strong> ${receipt.start_time}</p>
+                    <p style="margin: 5px 0;"><strong>وقت الانتهاء:</strong> ${receipt.end_time}</p>
+                    <p style="margin: 5px 0;"><strong>المدة:</strong> ${receipt.total_hours} ساعة</p>
+                    <hr style="margin: 10px 0;">
+            `;
+            
+            if (receipt.products.length > 0) {
+                receiptHtml += `<p style="margin: 10px 0;"><strong>المشروبات:</strong></p>`;
+                receipt.products.forEach(product => {
+                    receiptHtml += `<p style="margin: 5px 0;">${product.name} × ${product.quantity} = ${Math.ceil(product.total_price)} ج.م</p>`;
+                });
+                receiptHtml += `<hr style="margin: 10px 0;">`;
+            }
+            
+            receiptHtml += `
+                    <h3 style="margin: 15px 0;">المجموع: ${Math.ceil(receipt.total_amount)} ج.م</h3>
+                    <hr style="margin: 10px 0;">
+                    <p style="margin: 5px 0;">شكراً لزيارتكم</p>
+                    <p style="margin: 5px 0; font-size: 0.9em;">${receipt.print_time}</p>
+                </div>
+            `;
+            
+            // فتح نافذة الطباعة
+            const printWindow = window.open('', '_blank', 'width=350,height=600');
+            printWindow.document.write(`
+                <html>
+                    <head>
+                        <title>فاتورة #${receipt.session_id}</title>
+                        <style>
+                            body { 
+                                font-family: 'Courier New', monospace; 
+                                margin: 0; 
+                                padding: 20px;
+                                direction: rtl;
+                            }
+                            @media print {
+                                body { margin: 0; padding: 10px; }
+                                button { display: none; }
+                            }
+                        </style>
+                    </head>
+                    <body>
+                        ${receiptHtml}
+                        <div style="text-align: center; margin-top: 20px;">
+                            <button onclick="window.print()" style="padding: 10px 20px; background: #007bff; color: white; border: none; border-radius: 5px; cursor: pointer;">🖨️ طباعة</button>
+                            <button onclick="window.close()" style="padding: 10px 20px; background: #dc3545; color: white; border: none; border-radius: 5px; cursor: pointer; margin-right: 10px;">إغلاق</button>
+                        </div>
+                    </body>
+                </html>
+            `);
+            printWindow.document.close();
+            
+        } else if (result) {
+            showAlert(result.message, 'error');
+        }
+    } catch (error) {
+        console.error('Error printing receipt:', error);
+        showAlert('حدث خطأ في طباعة الفاتورة', 'error');
+    }
+}
+
+// تحميل تقرير الباقات
+async function loadMembershipReport() {
+    try {
+        const response = await fetch('/api/membership-plans-report');
+        
+        if (!response.ok) {
+            throw new Error(`خطأ في الخادم: ${response.status}`);
+        }
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            displayMembershipReport(result.plans);
+        } else {
+            showAlert(result.message || 'حدث خطأ في تحميل تقرير الباقات', 'error');
+        }
+    } catch (error) {
+        console.error('Error loading membership report:', error);
+        showAlert('حدث خطأ في تحميل تقرير الباقات: ' + error.message, 'error');
+    }
+}
+
+// عرض تقرير الباقات بشكل مشابه لصفحة الجلسات
+function displayMembershipReport(plans) {
+    const container = document.getElementById('membership_report_results');
+    
+    if (!plans || plans.length === 0) {
+        container.innerHTML = '<p style="text-align: center; color: #6c757d; padding: 2rem;">لا توجد باقات</p>';
+        return;
+    }
+    
+    let html = `
+        <div style="overflow-x: auto;">
+            <table style="width: 100%; margin-top: 1rem;">
+                <thead>
+                    <tr>
+                        <th>اسم الباقة</th>
+                        <th>السعر</th>
+                        <th>المدة</th>
+                        <th>إجمالي الساعات</th>
+                        <th>سعر الساعة</th>
+                        <th>عدد المشتركين</th>
+                        <th>الحالة</th>
+                        <th>الإجراءات</th>
+                    </tr>
+                </thead>
+                <tbody>
+    `;
+    
+    plans.forEach(plan => {
+        const pricePerHour = plan.total_hours > 0 ? (plan.price / plan.total_hours).toFixed(2) : '0.00';
+        
+        html += `
+            <tr>
+                <td><strong>${plan.name}</strong></td>
+                <td>${Math.ceil(plan.price)} ج.م</td>
+                <td>${plan.duration_days} يوم</td>
+                <td>${Math.ceil(plan.total_hours)} ساعة</td>
+                <td>${pricePerHour} ج.م/ساعة</td>
+                <td>${plan.active_members || 0}</td>
+                <td>
+                    <span style="padding: 0.25rem 0.5rem; border-radius: 15px; font-size: 0.8rem; 
+                                background: ${plan.is_active ? '#28a745' : '#dc3545'}; 
+                                color: white;">
+                        ${plan.is_active ? 'نشطة' : 'غير نشطة'}
+                    </span>
+                </td>
+                <td>
+                    <div style="display: flex; gap: 0.25rem; flex-wrap: wrap;">
+                        <button class="btn btn-sm" onclick="editPlanFromReport(${plan.id})" title="تعديل الباقة">
+                            ✏️ تعديل
+                        </button>
+                        <button class="btn btn-sm btn-danger" onclick="deletePlanFromReport(${plan.id})" title="حذف الباقة">
+                            🗑️ حذف
+                        </button>
+                    </div>
+                </td>
+            </tr>
+        `;
+    });
+    
+    html += `
+                </tbody>
+            </table>
+        </div>
+    `;
+    
+    container.innerHTML = html;
+}
+
+// وظائف التعديل والحذف من التقارير - معدلة للعمل داخل صفحة التقارير
+async function editSessionFromReport(sessionId) {
+    try {
+        currentSessionId = sessionId;
+        
+        // جلب بيانات الجلسة
+        const response = await fetch(`/api/sessions/${sessionId}`);
+        if (!response.ok) {
+            throw new Error('فشل في تحميل بيانات الجلسة');
+        }
+        
+        const session = await response.json();
+        
+        // تعبئة البيانات في المودال
+        document.getElementById('edit_session_id').value = sessionId;
+        
+        // تحويل التواريخ للتنسيق المناسب
+        const startTime = new Date(session.start_time);
+        const endTime = session.end_time ? new Date(session.end_time) : null;
+        
+        document.getElementById('edit_session_start_time').value = formatDateTimeForInput(startTime);
+        document.getElementById('edit_session_end_time').value = endTime ? formatDateTimeForInput(endTime) : '';
+        document.getElementById('edit_session_status').value = session.status;
+        
+        // عرض معلومات الجلسة
+        document.getElementById('session_details_display').innerHTML = `
+            <div>العميل: ${session.customer_name || 'ضيف'}</div>
+            <div>الغرفة: ${session.room_name}</div>
+            <div>عدد الأشخاص: ${session.number_of_people || 1}</div>
+            <div>المدة: ${session.total_hours || 0} ساعة</div>
+            <div>المبلغ: ${Math.ceil(session.total_amount || 0)} ج.م</div>
+            <div>ساعات الباقة المستخدمة: ${session.used_free_hours || 0} ساعة</div>
+        `;
+        
+        openModal('editSessionModal');
+        
+    } catch (error) {
+        console.error('Error loading session for edit:', error);
+        showAlert('حدث خطأ في تحميل بيانات الجلسة', 'error');
+    }
+}
+
+// دالة مساعدة لتحويل التاريخ للتنسيق المناسب
+function formatDateTimeForInput(date) {
+    return date.toISOString().slice(0, 16);
+}
+
+// في reports.html - تحديث دالة saveSessionTime
+async function saveSessionTime() {
+    const sessionId = document.getElementById('edit_session_id').value;
+    const startTime = document.getElementById('edit_session_start_time').value;
+    const endTime = document.getElementById('edit_session_end_time').value;
+    const status = document.getElementById('edit_session_status').value;
+    
+    if (!sessionId) {
+        showAlert('معرف الجلسة غير موجود', 'error');
+        return;
+    }
+    
+    if (!startTime) {
+        showAlert('يرجى إدخال وقت البدء', 'error');
+        return;
+    }
+    
+    if (!endTime) {
+        showAlert('يرجى إدخال وقت الانتهاء', 'error');
+        return;
+    }
+    
+    try {
+        showAlert('جاري تحديث الجلسة وحساب الفاتورة...', 'warning');
+        
+        const updateData = {
+            start_time: startTime,
+            end_time: endTime,
+            status: status
+        };
+        
+        console.log('📦 بيانات التحديث:', updateData);
+        
+        const response = await fetch(`/api/sessions/${sessionId}/time`, {
+            method: 'PUT',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(updateData)
+        });
+        
+        if (!response.ok) {
+            const errorResult = await response.json();
+            throw new Error(errorResult.message || `خطأ في الخادم: ${response.status}`);
+        }
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            let message = `تم تحديث الجلسة بنجاح!`;
+            if (result.total_amount) {
+                message += ` المبلغ الجديد: ${Math.ceil(result.total_amount)} ج.م`;
+            }
+            if (result.membership_hours_used > 0) {
+                message += ` (تم استخدام ${result.membership_hours_used} ساعة من الباقة)`;
+            }
+            
+            showAlert(message, 'success');
+            closeModal('editSessionModal');
+            
+            // إرسال إشعارات التحديث لجميع الصفحات
+            notifySessionUpdate();
+            notifyMembershipUpdate();
+            
+            // تحديث بيانات الباقات بعد التعديل
+            await refreshMembershipData();
+            
+            // إعادة تحميل التقارير لتحديث البيانات
+            setTimeout(async () => {
+                await loadSessionReport();
+                await updateReport();
+            }, 1000);
+            
+        } else {
+            showAlert(result.message || 'حدث خطأ في التحديث', 'error');
+        }
+    } catch (error) {
+        console.error('Error updating session time:', error);
+        showAlert('حدث خطأ في تحديث وقت الجلسة: ' + error.message, 'error');
+    }
+}
+
+// عرض تفاصيل الجلسة
+// في reports.html - تحديث دالة viewSessionDetails
+async function viewSessionDetails(sessionId) {
+    try {
+        currentSessionId = sessionId;
+        
+        const response = await fetch(`/api/sessions/${sessionId}/updated-details`);
+        if (!response.ok) {
+            throw new Error('فشل في تحميل تفاصيل الجلسة');
+        }
+        
+        const result = await response.json();
+        
+        if (!result.success) {
+            throw new Error(result.message);
+        }
+        
+        const session = result.session;
+        const products = result.products;
+        const membershipInfo = result.membership_info;
+        
+        let productsHtml = '';
+        if (products && products.length > 0) {
+            productsHtml = `
+                <h3>المنتجات المشتراة:</h3>
+                <table style="width: 100%; margin-top: 1rem;">
+                    <thead>
+                        <tr>
+                            <th>المنتج</th>
+                            <th>الكمية</th>
+                            <th>سعر الوحدة</th>
+                            <th>الإجمالي</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${products.map(product => `
+                            <tr>
+                                <td>${product.product_name}</td>
+                                <td>${product.quantity}</td>
+                                <td>${Math.ceil(product.unit_price)} ج.م</td>
+                                <td>${Math.ceil(product.total_price)} ج.م</td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+            `;
+        } else {
+            productsHtml = '<p>لا توجد منتجات مشتراة</p>';
+        }
+        
+        let membershipHtml = '';
+        if (membershipInfo) {
+            membershipHtml = `
+                <div style="background: #e8f5e8; padding: 1rem; border-radius: 8px; margin: 1rem 0;">
+                    <h4>🎫 معلومات الباقة النشطة</h4>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem;">
+                        <div><strong>الباقة:</strong> ${membershipInfo.plan_name}</div>
+                        <div><strong>الساعات المتبقية:</strong> ${Math.ceil(membershipInfo.remaining_hours)} من ${Math.ceil(membershipInfo.total_hours)} ساعة</div>
+                        <div><strong>تنتهي في:</strong> ${membershipInfo.expires_at}</div>
+                        <div><strong>المستخدم من الجلسة:</strong> ${Math.ceil(session.used_free_hours || 0)} ساعة</div>
+                    </div>
+                </div>
+            `;
+        }
+        
+        document.getElementById('session_details_content').innerHTML = `
+            <div style="background: #f8f9fa; padding: 1.5rem; border-radius: 8px; margin-bottom: 1.5rem;">
+                <h3>معلومات الجلسة المحدثة</h3>
+                <div class="grid-2">
+                    <div>
+                        <strong>رقم الجلسة:</strong> #${session.id}
+                    </div>
+                    <div>
+                        <strong>العميل:</strong> ${session.customer_name}
+                    </div>
+                    <div>
+                        <strong>الغرفة:</strong> ${session.room_name}
+                    </div>
+                    <div>
+                        <strong>عدد الأشخاص:</strong> ${session.number_of_people}
+                    </div>
+                    <div>
+                        <strong>وقت البدء:</strong> ${session.start_time}
+                    </div>
+                    <div>
+                        <strong>وقت الانتهاء:</strong> ${session.end_time || 'لم تنتهي'}
+                    </div>
+                    <div>
+                        <strong>المدة:</strong> ${session.total_hours} ساعة
+                    </div>
+                    <div>
+                        <strong>المبلغ الإجمالي:</strong> <span style="color: #28a745; font-weight: bold;">${Math.ceil(session.total_amount)} ج.م</span>
+                    </div>
+                    <div>
+                        <strong>ساعات الباقة المستخدمة:</strong> ${Math.ceil(session.used_free_hours || 0)} ساعة
+                    </div>
+                    <div>
+                        <strong>الحالة:</strong> 
+                        <span style="padding: 0.25rem 0.5rem; border-radius: 15px; font-size: 0.8rem; 
+                                    background: ${session.status === 'active' ? '#28a745' : '#6c757d'}; 
+                                    color: white;">
+                            ${session.status === 'active' ? 'نشطة' : 'منتهية'}
+                        </span>
+                    </div>
+                </div>
+            </div>
+            ${membershipHtml}
+            ${productsHtml}
+        `;
+        
+        openModal('sessionDetailsModal');
+        
+    } catch (error) {
+        console.error('Error loading session details:', error);
+        showAlert('حدث خطأ في تحميل تفاصيل الجلسة', 'error');
+    }
+}
+
+// طباعة فاتورة الجلسة
+async function printSessionReceipt() {
+    if (!currentSessionId) return;
+    
+    try {
+        const response = await fetch(`/api/sessions/${currentSessionId}/print-receipt`, {
+            method: 'POST'
+        });
+        
+        if (!response.ok) {
+            throw new Error('فشل في تحضير الفاتورة');
+        }
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            showAlert('تم تحضير الفاتورة للطباعة', 'success');
+            // في بيئة حقيقية، هنا سيتم إرسال الأمر للطابعة
+        } else {
+            showAlert(result.message || 'حدث خطأ في الطباعة', 'error');
+        }
+    } catch (error) {
+        console.error('Error printing receipt:', error);
+        showAlert('حدث خطأ في طباعة الفاتورة', 'error');
+    }
+}
+
+// حذف الجلسة مع تحديث الباقات
+async function deleteSessionFromReport(sessionId) {
+    if (!confirm('هل أنت متأكد من حذف هذه الجلسة؟ سيتم تحديث ساعات الباقة إذا كانت مستخدمة.')) return;
+    
+    try {
+        const response = await fetch(`/api/sessions/${sessionId}`, {
+            method: 'DELETE'
+        });
+        
+        if (!response.ok) {
+            throw new Error(`خطأ في الخادم: ${response.status}`);
+        }
+        
+        const result = await response.json();
+        
+        if (result && result.success) {
+            showAlert('تم حذف الجلسة بنجاح!');
+            
+            // إرسال إشعارات التحديث لجميع الصفحات
+            notifySessionUpdate();
+            notifyMembershipUpdate();
+            
+            // تحديث بيانات الباقات بعد الحذف
+            await refreshMembershipData();
+            
+            // إعادة تحميل التقرير
+            setTimeout(() => {
+                loadSessionReport();
+                updateReport();
+            }, 1000);
+        } else if (result) {
+            showAlert(result.message, 'error');
+        }
+    } catch (error) {
+        console.error('Error deleting session:', error);
+        showAlert('حدث خطأ في حذف الجلسة: ' + error.message, 'error');
+    }
+}
+
+async function editPlanFromReport(planId) {
+    // استخدام نفس الدالة المستخدمة في صفحة الباقات
+    try {
+        const response = await fetch(`/api/membership-plans/${planId}`);
+        if (response.ok) {
+            const plan = await response.json();
+            editPlan(planId, plan.name, plan.price, plan.duration_days, plan.total_hours);
+        }
+    } catch (error) {
+        showAlert('حدث خطأ في تحميل بيانات الباقة', 'error');
+    }
+}
+
+async function deletePlanFromReport(planId) {
+    if (!confirm('هل أنت متأكد من حذف هذه الباقة؟')) return;
+    
+    try {
+        const response = await fetch(`/api/membership-plans/${planId}`, {
+            method: 'DELETE'
+        });
+        
+        if (!response.ok) {
+            throw new Error(`خطأ في الخادم: ${response.status}`);
+        }
+        
+        const result = await response.json();
+        
+        if (result && result.success) {
+            showAlert('تم حذف الباقة بنجاح!');
+            // إعادة تحميل التقرير
+            setTimeout(() => {
+                loadMembershipReport();
+            }, 1000);
+        } else if (result) {
+            showAlert(result.message, 'error');
+        }
+    } catch (error) {
+        console.error('Error deleting plan:', error);
+        showAlert('حدث خطأ في حذف الباقة: ' + error.message, 'error');
+    }
+}
+
+// وظائف مساعدة للتعديل (يجب أن تكون موجودة في base.html)
+function editPlan(id, name, price, duration, hours) {
+    // محاولة استخدام الدالة من base.html إذا كانت موجودة
+    if (typeof window.editPlan === 'function') {
+        window.editPlan(id, name, price, duration, hours);
+    } else {
+        // بديل إذا لم تكن الدالة موجودة
+        document.getElementById('edit_plan_id').value = id;
+        document.getElementById('edit_plan_name').value = name;
+        document.getElementById('edit_plan_price').value = price;
+        document.getElementById('edit_plan_duration').value = duration;
+        document.getElementById('edit_plan_hours').value = hours;
+        document.getElementById('edit_plan_active').checked = true;
+        
+        openModal('editPlanModal');
+    }
+}
+
+// تحديث التقرير
+async function updateReport() {
+    const reportType = document.getElementById('report_type').value;
+    const startDate = document.getElementById('start_date').value;
+    const endDate = document.getElementById('end_date').value;
+    
+    try {
+        const response = await fetch('/api/reports', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                report_type: reportType,
+                start_date: startDate,
+                end_date: endDate
+            })
+        });
+        
+        if (!response.ok) {
+            throw new Error(`خطأ في الخادم: ${response.status}`);
+        }
+        
+        const report = await response.json();
+        
+        if (report.success) {
+            // تحديث الإحصائيات
+            document.getElementById('total_revenue').textContent = Math.ceil(report.total_revenue) + 'جنيه';
+            document.getElementById('total_sessions').textContent = report.total_sessions;
+            document.getElementById('total_customers').textContent = report.total_customers;
+            document.getElementById('avg_session_time').textContent = report.avg_session_time.toFixed(1) + ' ساعة';
+            document.getElementById('active_memberships').textContent = report.membership_stats.total_members;
+            document.getElementById('membership_usage').textContent = Math.ceil(report.membership_stats.used_free_hours) + 'ساعة';
+            
+            // تحديث الجداول
+            updateTopCustomers(report.top_customers);
+            updateTopRooms(report.top_rooms);
+            updateTopProducts(report.top_products);
+            updateMembershipStats(report.membership_stats);
+            
+            // تحديث الرسوم البيانية
+            updateCharts(report.chart_data);
+            
+        } else {
+            showAlert(report.message || 'حدث خطأ غير معروف', 'error');
+        }
+    } catch (error) {
+        console.error('Error loading report:', error);
+        showAlert('حدث خطأ في تحميل التقرير: ' + error.message, 'error');
+    }
+}
+
+// تحديث أفضل العملاء
+function updateTopCustomers(customers) {
+    const tbody = document.getElementById('top_customers').querySelector('tbody');
+    if (!tbody) return;
+    
+    tbody.innerHTML = '';
+    
+    if (!customers || customers.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; color: #6c757d;">لا توجد بيانات</td></tr>';
+        return;
+    }
+    
+    customers.forEach(customer => {
+        const row = document.createElement('tr');
+        row.innerHTML = `
+            <td>${customer.name}</td>
+            <td>${customer.total_hours ? customer.total_hours.toFixed(1) : '0.0'}</td>
+            <td>${Math.ceil(customer.total_spent || 0)}جنيه</td>
+            <td>${customer.points || 0}</td>
+            <td>
+                <span style="padding: 0.25rem 0.5rem; border-radius: 15px; font-size: 0.8rem; 
+                            background: ${customer.total_hours > 10 ? '#28a745' : '#6c757d'}; 
+                            color: white;">
+                    ${customer.total_hours > 10 ? 'مميز' : 'عادي'}
+                </span>
+            </td>
+        `;
+        tbody.appendChild(row);
+    });
+}
+
+// تحديث أفضل الغرف
+function updateTopRooms(rooms) {
+    const tbody = document.getElementById('top_rooms').querySelector('tbody');
+    if (!tbody) return;
+    
+    tbody.innerHTML = '';
+    
+    if (!rooms || rooms.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="3" style="text-align: center; color: #6c757d;">لا توجد بيانات</td></tr>';
+        return;
+    }
+    
+    rooms.forEach(room => {
+        const row = document.createElement('tr');
+        row.innerHTML = `
+            <td>${room.name}</td>
+            <td>${room.session_count || 0}</td>
+            <td>${Math.ceil(room.revenue || 0)}جنيه</td>
+        `;
+        tbody.appendChild(row);
+    });
+}
+
+// تحديث أفضل المنتجات
+function updateTopProducts(products) {
+    const tbody = document.getElementById('top_products').querySelector('tbody');
+    if (!tbody) return;
+    
+    tbody.innerHTML = '';
+    
+    if (!products || products.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="3" style="text-align: center; color: #6c757d;">لا توجد بيانات</td></tr>';
+        return;
+    }
+    
+    products.forEach(product => {
+        const row = document.createElement('tr');
+        row.innerHTML = `
+            <td>${product.name}</td>
+            <td>${product.quantity || 0}</td>
+            <td>${Math.ceil(product.revenue || 0)}جنيه</td>
+        `;
+        tbody.appendChild(row);
+    });
+}
+
+// تحديث إحصائيات العضويات
+function updateMembershipStats(stats) {
+    const container = document.getElementById('membership_stats');
+    if (!container) return;
+    
+    container.innerHTML = `
+        <div style="margin-bottom: 1rem;">
+            <strong>إجمالي المشتركين:</strong> ${stats.total_members || 0}
+        </div>
+        <div style="margin-bottom: 1rem;">
+            <strong>إيرادات العضويات:</strong> ${Math.ceil(stats.membership_revenue || 0)}جنيه
+        </div>
+        <div style="margin-bottom: 1rem;">
+            <strong>الساعات المستخدمة:</strong> ${Math.ceil(stats.used_free_hours || 0)} ساعة
+        </div>
+        <div style="margin-bottom: 1rem;">
+            <strong>متوسط الاستخدام:</strong> ${Math.ceil((stats.used_free_hours || 0) / Math.max(stats.total_members || 1, 1))} ساعة/عميل
+        </div>
+    `;
+}
+
+// تحديث الرسوم البيانية
+function updateCharts(chartData) {
+    if (!chartData) {
+        console.warn('No chart data provided');
+        return;
+    }
+
+    // تدمير الرسوم البيانية القديمة إذا كانت موجودة
+    if (revenueChart) revenueChart.destroy();
+    if (membershipChart) membershipChart.destroy();
+    if (membershipUsageChart) membershipUsageChart.destroy();
+    
+    // رسم بياني للإيرادات
+    const revenueCtx = document.getElementById('revenueChart');
+    if (revenueCtx) {
+        revenueChart = new Chart(revenueCtx.getContext('2d'), {
+            type: 'line',
+            data: {
+                labels: chartData.revenue?.labels || ['يوم 1', 'يوم 2', 'يوم 3', 'يوم 4', 'يوم 5', 'يوم 6', 'يوم 7'],
+                datasets: [{
+                    label: 'الإيرادات اليومية',
+                    data: chartData.revenue?.data || [0, 0, 0, 0, 0, 0, 0],
+                    borderColor: '#667eea',
+                    backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                    fill: true,
+                    tension: 0.4
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    title: {
+                        display: true,
+                        text: 'تطور الإيرادات'
+                    }
+                }
+            }
+        });
+    }
+    
+    // رسم بياني للعضويات
+    const membershipCtx = document.getElementById('membershipChart');
+    if (membershipCtx) {
+        membershipChart = new Chart(membershipCtx.getContext('2d'), {
+            type: 'doughnut',
+            data: {
+                labels: chartData.membership?.labels || ['عادي', 'بريميوم', 'VIP'],
+                datasets: [{
+                    data: chartData.membership?.data || [0, 0, 0],
+                    backgroundColor: [
+                        '#667eea',
+                        '#764ba2',
+                        '#f093fb',
+                        '#4facfe'
+                    ]
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    title: {
+                        display: true,
+                        text: 'توزيع العضويات'
+                    }
+                }
+            }
+        });
+    }
+    
+    // رسم بياني لاستخدام الباقات
+    const usageCtx = document.getElementById('membershipUsageChart');
+    if (usageCtx) {
+        membershipUsageChart = new Chart(usageCtx.getContext('2d'), {
+            type: 'bar',
+            data: {
+                labels: ['الباقة الأساسية', 'الباقة المتوسطة', 'الباقة المميزة'],
+                datasets: [{
+                    label: 'الساعات المستخدمة',
+                    data: [15, 25, 40],
+                    backgroundColor: [
+                        'rgba(102, 126, 234, 0.8)',
+                        'rgba(118, 75, 162, 0.8)',
+                        'rgba(240, 147, 251, 0.8)'
+                    ],
+                    borderColor: [
+                        'rgb(102, 126, 234)',
+                        'rgb(118, 75, 162)',
+                        'rgb(240, 147, 251)'
+                    ],
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    title: {
+                        display: true,
+                        text: 'استخدام الباقات'
+                    }
+                }
+            }
+        });
+    }
+    
+    // تحديث تفاصيل استخدام الباقات
+    updateMembershipUsageDetails();
+}
+
+// تحديث تفاصيل استخدام الباقات
+function updateMembershipUsageDetails() {
+    const container = document.getElementById('membership_usage_details');
+    if (!container) return;
+    
+    container.innerHTML = `
+        <div style="margin-bottom: 1rem;">
+            <strong>الباقة الأساسية:</strong>
+            <div style="background: #f8f9fa; padding: 0.5rem; border-radius: 5px; margin-top: 0.25rem;">
+                <small>15 ساعة مستخدمة من 45 ساعة متاحة</small>
+                <div style="background: #e9ecef; height: 8px; border-radius: 4px; margin-top: 0.25rem;">
+                    <div style="background: #667eea; width: 33%; height: 100%; border-radius: 4px;"></div>
+                </div>
+            </div>
+        </div>
+        <div style="margin-bottom: 1rem;">
+            <strong>الباقة المتوسطة:</strong>
+            <div style="background: #f8f9fa; padding: 0.5rem; border-radius: 5px; margin-top: 0.25rem;">
+                <small>25 ساعة مستخدمة من 60 ساعة متاحة</small>
+                <div style="background: #e9ecef; height: 8px; border-radius: 4px; margin-top: 0.25rem;">
+                    <div style="background: #764ba2; width: 42%; height: 100%; border-radius: 4px;"></div>
+                </div>
+            </div>
+        </div>
+        <div style="margin-bottom: 1rem;">
+            <strong>الباقة المميزة:</strong>
+            <div style="background: #f8f9fa; padding: 0.5rem; border-radius: 5px; margin-top: 0.25rem;">
+                <small>40 ساعة مستخدمة من 80 ساعة متاحة</small>
+                <div style="background: #e9ecef; height: 8px; border-radius: 4px; margin-top: 0.25rem;">
+                    <div style="background: #f093fb; width: 50%; height: 100%; border-radius: 4px;"></div>
+                </div>
+            </div>
+        </div>
+    `;
+}
+
+// تصدير التقرير - معدل ليدعم Excel بشكل صحيح
+async function exportReport(type) {
+    try {
+        const response = await fetch(`/api/export-report?type=${type}`);
+        
+        if (!response.ok) {
+            throw new Error('فشل في تحميل التقرير');
+        }
+        
+        const blob = await response.blob();
+        
+        // التحقق من نوع الملف
+        if (blob.type === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' || 
+            blob.type === 'application/vnd.ms-excel') {
+            
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `report_${type}_${new Date().toISOString().split('T')[0]}.xlsx`;
+            document.body.appendChild(a);
+            a.click();
+            window.URL.revokeObjectURL(url);
+            document.body.removeChild(a);
+            
+            showAlert('تم تصدير التقرير بنجاح!');
+        } else {
+            // إذا لم يكن ملف Excel، حاول تحميله كملف JSON
+            const text = await response.text();
+            const data = JSON.parse(text);
+            
+            if (data.success && data.download_url) {
+                // إذا كان هناك رابط تحميل مباشر
+                window.open(data.download_url, '_blank');
+                showAlert('تم فتح التقرير في نافذة جديدة!');
+            } else {
+                // تحميل كملف JSON
+                const jsonBlob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+                const jsonUrl = window.URL.createObjectURL(jsonBlob);
+                const jsonA = document.createElement('a');
+                jsonA.href = jsonUrl;
+                jsonA.download = `report_${type}_${new Date().toISOString().split('T')[0]}.json`;
+                document.body.appendChild(jsonA);
+                jsonA.click();
+                window.URL.revokeObjectURL(jsonUrl);
+                document.body.removeChild(jsonA);
+                
+                showAlert('تم تصدير التقرير كملف JSON!');
+            }
+        }
+    } catch (error) {
+        console.error('Export error:', error);
+        showAlert('حدث خطأ في تصدير التقرير: ' + error.message, 'error');
+    }
+}
+
+// نسخ احتياطي للقاعدة
+async function backupDatabase() {
+    if (!confirm('هل تريد إنشاء نسخة احتياطية من قاعدة البيانات؟')) return;
+    
+    try {
+        const response = await fetch('/api/backup');
+        const result = await response.json();
+        
+        if (result.success) {
+            // تحميل الملف
+            const blob = new Blob([JSON.stringify(result.data)], { type: 'application/json' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `backup_${new Date().toISOString().split('T')[0]}.json`;
+            document.body.appendChild(a);
+            a.click();
+            window.URL.revokeObjectURL(url);
+            document.body.removeChild(a);
+            
+            showAlert('تم إنشاء النسخة الاحتياطية بنجاح!');
+        } else {
+            showAlert(result.message, 'error');
+        }
+    } catch (error) {
+        showAlert('حدث خطأ في إنشاء النسخة الاحتياطية', 'error');
+    }
+}
+
+// تحميل التقرير الأولي عند فتح الصفحة
+document.addEventListener('DOMContentLoaded', function() {
+    updateReport();
+});
+</script>
+{% endblock %}
